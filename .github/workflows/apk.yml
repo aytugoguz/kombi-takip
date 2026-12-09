@@ -32,15 +32,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: KombiTakip-apk, path: KombiTakip.apk }
       - name: Saklanacak surum (etiketli)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/heads/surum-')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "Kombi Takip ${{ github.ref_name }} (saklanacak sabit sürüm)"
+          target_commitish: ${{ github.sha }}
           body: "Bu sürüm değişmez; indirip saklayabilirsin. Verilerini korumak için uygulamada Ayarlar > Yedekleme > Dışa aktar ile yedek dosyasını da yanında sakla."
           make_latest: false
           files: KombiTakip.apk
-      - if: "!startsWith(github.ref, 'refs/tags/')"
+      - if: "github.ref == 'refs/heads/main'"
         uses: softprops/action-gh-release@v2
         with:
           tag_name: son-surum
