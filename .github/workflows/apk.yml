@@ -13,8 +13,11 @@ jobs:
         with: { gradle-version: '8.7' }
       - name: Imza sifresi kontrol
         run: |
-          test -n "$IMZA_SIFRESI" && test -n "$IMZA_DOSYASI" || (echo "IMZA_SIFRESI / IMZA_DOSYASI secret eksik" && exit 1)
-          echo "$IMZA_DOSYASI" | base64 -d > kombi-imza.p12
+          echo "sifre uzunlugu: ${#IMZA_SIFRESI}  dosya uzunlugu: ${#IMZA_DOSYASI}"
+          if [ -z "$IMZA_SIFRESI" ] || [ -z "$IMZA_DOSYASI" ]; then echo "IMZA_SIFRESI / IMZA_DOSYASI secret eksik"; exit 1; fi
+          printf '%s' "$IMZA_DOSYASI" | tr -d ' \r\n\t' | base64 -d > kombi-imza.p12
+          ls -l kombi-imza.p12
+          keytool -list -keystore kombi-imza.p12 -storetype PKCS12 -storepass "$(printf '%s' "$IMZA_SIFRESI" | tr -d ' \r\n\t')" | head -5
         env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}', IMZA_DOSYASI: '${{ secrets.IMZA_DOSYASI }}' }
       - run: gradle assembleRelease
         env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}' }
