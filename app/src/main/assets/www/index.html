@@ -398,9 +398,16 @@ async function hava(){try{const r=await fetch(`https://api.open-meteo.com/v1/for
 /* ---------- OCR ---------- */
 let ocrW=null;
 function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('yüklenemedi: '+src));document.head.appendChild(e)})}
+async function blobUrl(path,type){const r=await fetch(path);if(!r.ok)throw new Error('yüklenemedi: '+path);return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}))}
+function sureli(p,ms,msg){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))])}
 async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadScript('tess/tesseract.min.js');
- ocrW=await Tesseract.createWorker('eng',1,{workerPath:'tess/worker.min.js',corePath:'tess/',langPath:'tess/',gzip:true});
- await ocrW.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});return ocrW}
+ /* Android WebView, arka plan işçisinin dosya isteklerini uygulama içinden yanıtlamıyor; dosyaları burada yükleyip hazır veriyoruz */
+ const js='application/javascript';
+ const [wk,core,lang]=await Promise.all([blobUrl('tess/worker.min.js',js),blobUrl('tess/tesseract-core-lstm.wasm.js',js),blobUrl('tess/eng.traineddata.gz','application/octet-stream')]);
+ const shim='const __of=self.fetch.bind(self);self.fetch=(u,o)=>String(u).indexOf("eng.traineddata")>=0?__of("'+lang+'"):__of(u,o);\nimportScripts("'+wk+'");';
+ const wp=URL.createObjectURL(new Blob([shim],{type:js}));
+ const w=await sureli(Tesseract.createWorker('eng',1,{workerPath:wp,workerBlobURL:false,corePath:core+'#core.js',langPath:location.origin+'/tess',gzip:true,cacheMethod:'none'}),90000,'Okuma motoru başlatılamadı (zaman aşımı)');
+ await w.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});ocrW=w;return ocrW}
 function prep(src){const H=200,sc=H/src.height,W=Math.round(src.width*sc);
  const a=document.createElement('canvas');a.width=W;a.height=H;const x=a.getContext('2d');x.drawImage(src,0,0,W,H);
  const p=x.getImageData(0,0,W,H).data,n=W*H,m=new Uint8Array(n),hist=new Array(256).fill(0);
