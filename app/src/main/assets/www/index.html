@@ -447,10 +447,12 @@ function yorumla(dg,last){if(dg.length<7)return null;if(dg.length===7)dg='0'+dg;
  const C=[...c];if(last==null)return +(dg.slice(0,5)+'.'+dg.slice(5,8));
  const o=period(),gun=Math.max(1,dn(today())-dn(allPoints().pop().d)),E=last+(o.avg||9)*gun;
  const ok=C.filter(v=>v>=last-0.01&&v<=last+150);return(ok.length?ok:C).sort((a,b)=>Math.abs(a-E)-Math.abs(b-E))[0]}
-async function ocrCanvas(cv){const out=$('ocrOut');out.innerHTML='<p class="small mut">Okunuyor… (ilk seferde birkaç saniye sürer)</p>';
+async function ocrCanvas(cvs){if(!Array.isArray(cvs))cvs=[cvs];const cv=cvs[0];const out=$('ocrOut');out.innerHTML='<p class="small mut">Okunuyor… (ilk seferde birkaç saniye sürer)</p>';
  try{const w=await ocrWorker();const last=allPoints().pop();let pc,dg,v,not='';
-  let r8=null;try{r8=await oku8(cv,w)}catch(e){r8=null}
+  let r8=null;const sonuc=[];for(const c of cvs){try{const r=await oku8(c,w);if(r){sonuc.push(r.dg);if(!r8)r8=r}}catch(e){}}
+  if(r8&&sonuc.length>1)r8={dg:oyla(sonuc),img:r8.img};
   if(r8&&(r8.dg.match(/\d/g)||[]).length>=6){pc=r8.img;dg=r8.dg;v=yorumla8(dg,last?last.e:null);
+   if(last&&v!=null&&(v<last.e-0.01||v>last.e+150)){const r=await w.recognize(prep(cv));const v2=yorumla((r.data.text||'').replace(/\D/g,''),last.e);if(v2!=null&&v2>=last.e-0.01&&v2<=last.e+150)v=v2}
    if(dg.includes('?'))not='<p class="small mut">Okunamayan haneler (?) önceki tüketimine göre tahmin edildi.</p>'}
   else{pc=prep(cv);const r=await w.recognize(pc);dg=(r.data.text||'').replace(/\D/g,'');v=yorumla(dg,last?last.e:null)}
   not+='<p class="small mut">Kırmızı bölümdeki son 3 haneyi (ondalık) özellikle kontrol et.</p>';
@@ -461,12 +463,20 @@ async function ocrCanvas(cv){const out=$('ocrOut');out.innerHTML='<p class="smal
   $('ocrKullan').onclick=()=>{const x=num($('ocrVal').value);if(isFinite(x)){$('sayac').value=x;closeModal();$('sayac').focus()}};return v}
  catch(e){out.innerHTML=`<p class="small">Okunamadı: ${esc(e.message||e)}. Endeksi elle girebilirsin.</p>`}}
 window.__ocrTest=async(img)=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);modal('<div id="ocrOut"></div>');return ocrCanvas(c)};
-async function kamera(){modal(`<h2>Sayacı okut</h2><p class="small mut" style="margin-top:0">Siyah ve kırmızı rakam şeridini turuncu çerçevenin içine al, telefonu düz tut, sonra çek.</p>
+async function kamera(){modal(`<h2>Sayacı okut</h2><p class="small mut" style="margin-top:0">Siyah ve kırmızı rakam şeridini turuncu çerçevenin içine al, telefonu düz tut, sonra çek. Netlik için çok yaklaşma; gerekirse yakınlaştırmayı kullan.</p>
  <div style="position:relative;background:#000;border-radius:12px;overflow:hidden"><video id="vid" playsinline autoplay muted style="width:100%;display:block"></video><div style="position:absolute;left:6%;right:6%;top:44%;height:12%;border:3px solid #e8590c;border-radius:8px;box-shadow:0 0 0 999px #0008"></div></div>
+ <div id="zoomRow" hidden style="margin-top:10px"><label for="zoom">Yakınlaştır</label><input id="zoom" type="range" style="width:100%"></div>
  <p class="row"><button class="pri" id="cek">Çek ve oku</button><button id="mKapat">Kapat</button></p><div id="ocrOut"></div>`);
  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});$('vid').srcObject=camStream}
  catch(e){$('ocrOut').innerHTML=`<p class="small">Kamera açılamadı. Uygulamaya kamera izni verdiğinden emin ol, sonra tekrar dene.</p>`;return}
- $('cek').onclick=()=>{const v=$('vid'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const c=document.createElement('canvas');const sx=vw*.06,sw=vw*.88,sy=vh*.44,sh=vh*.12;c.width=sw;c.height=sh;c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,sw,sh);ocrCanvas(c)}}
+ try{const tr=camStream.getVideoTracks()[0],cp=tr.getCapabilities?tr.getCapabilities():{};
+  if(cp.focusMode&&cp.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]});
+  if(cp.zoom&&cp.zoom.max>cp.zoom.min){const z=$('zoom');z.min=cp.zoom.min;z.max=Math.min(cp.zoom.max,5);z.step=cp.zoom.step||0.1;z.value=cp.zoom.min;$('zoomRow').hidden=false;
+   z.oninput=()=>{tr.applyConstraints({advanced:[{zoom:+z.value}]}).catch(()=>{})}}}catch(e){}
+ const kare=()=>{const v=$('vid'),vw=v.videoWidth,vh=v.videoHeight;const c=document.createElement('canvas');const sx=vw*.06,sw=vw*.88,sy=vh*.44,sh=vh*.12;c.width=sw;c.height=sh;c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,sw,sh);return c};
+ $('cek').onclick=async()=>{const v=$('vid');if(!v.videoWidth)return;const b=$('cek');b.disabled=true;deklansor();
+  const kl=[kare()];for(let i=0;i<2;i++){await new Promise(r=>setTimeout(r,180));kl.push(kare())}
+  try{await ocrCanvas(kl)}finally{b.disabled=false}}}
 
 /* ---------- genel ---------- */
 function modal(h){$('modalIn').innerHTML=h;$('modal').hidden=false;const k=$('mKapat');if(k)k.onclick=closeModal}

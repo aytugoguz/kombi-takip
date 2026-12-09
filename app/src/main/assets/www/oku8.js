@@ -23,7 +23,7 @@ function oku8Hazirla(src){
   while(st.length){const j=st.pop(),yy=(j/w)|0,xx=j%w;cnt++;if(yy<miny)miny=yy;if(yy>maxy)maxy=yy;if(xx<minx)minx=xx;if(xx>maxx)maxx=xx;
    for(const k of[j-1,j+1,j-w,j+w]){if(k<0||k>=w*h)continue;if((k===j-1&&xx===0)||(k===j+1&&xx===w-1))continue;if(t[k]&&!lab[k]){lab[k]=L;st.push(k)}}}
   comps.push({L,miny,maxy,minx,maxx,cnt,cx:(minx+maxx)/2})}
- const ok=comps.filter(c=>{const ch=c.maxy-c.miny+1,cw=c.maxx-c.minx+1;return ch>=h*0.4&&ch<=h*0.95&&cw/ch>=0.25&&cw/ch<=0.85&&c.cnt>ch*cw*0.15&&c.miny>0&&c.maxy<h-1}).sort((a,b)=>a.cx-b.cx);
+ const ok=comps.filter(c=>c.minx>2&&c.maxx<w-3).filter(c=>{const ch=c.maxy-c.miny+1,cw=c.maxx-c.minx+1;return ch>=h*0.4&&ch<=h*0.95&&cw/ch>=0.25&&cw/ch<=0.85&&c.cnt>ch*cw*0.15&&c.miny>0&&c.maxy<h-1}).sort((a,b)=>a.cx-b.cx);
  return {g,rg,w,h,ok,T}
 }
 function oku8Hucreler(d){
@@ -38,7 +38,7 @@ function oku8Hucreler(d){
  const den=n*skk-sk*sk;if(den){p=(n*skc-sk*sc)/den}const a=(sc-p*sk)/n;
  const kmin=Math.min(...k),kmax=Math.max(...k);if(kmax-kmin>7)return null;
  /* 8 hücre: bant içinde kalan ve tüm güvenilir rakamları kapsayan başlangıç */
- let best=null;for(let s=kmax-7;s<=kmin;s++){const l=a+s*p-p/2,r=a+(s+7)*p+p/2;const sc2=-(Math.max(0,-l)+Math.max(0,r-w));if(best==null||sc2>best.sc)best={s,sc:sc2}}
+ /* en soldaki güvenilir rakam = ilk tambur (baştaki 0) */let best={s:kmin};if(a+(kmin+7)*p-p*0.5>w+p*0.3)best={s:Math.max(kmax-7,kmin-7)};
  const cells=[];for(let j=0;j<8;j++)cells.push(a+(best.s+j)*p);
  const md=arr=>{const z=[...arr].sort((u,v)=>u-v);return z[Math.floor(z.length/2)]};
  const dh=md(ok.map(c=>c.maxy-c.miny+1)),yA=Math.max(0,Math.round(md(ok.map(c=>c.miny))-dh*0.12)),yB=Math.min(h,Math.round(md(ok.map(c=>c.maxy))+dh*0.12)+1);
@@ -100,3 +100,12 @@ async function oku8(cv,worker){
   await worker.setParameters({tessedit_pageseg_mode:'7'});dg=s}
  return {dg,img:line}
 }
+
+/* birden çok karenin sonuçlarını hane hane çoğunluk oyuyla birleştir */
+function oyla(list){const out=[];for(let i=0;i<8;i++){const c={};for(const d of list){const ch=d[i];if(ch&&ch!=='?')c[ch]=(c[ch]||0)+1}
+ let b='?',n=0;for(const k in c)if(c[k]>n){n=c[k];b=k}out.push(b)}return out.join('')}
+function deklansor(){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+ try{const A=window.AudioContext||window.webkitAudioContext;const ac=deklansor.ac||(deklansor.ac=new A());const t=ac.currentTime;
+  const n=ac.createBufferSource(),len=Math.floor(ac.sampleRate*0.09),buf=ac.createBuffer(1,len,ac.sampleRate),dd=buf.getChannelData(0);
+  for(let i=0;i<len;i++){const e=i<len*0.35?1:Math.max(0,1-(i-len*0.35)/(len*0.65));dd[i]=(Math.random()*2-1)*e*(i<len*0.12||i>len*0.45?1:0.35)}
+  n.buffer=buf;const g=ac.createGain();g.gain.value=0.5;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1200;n.connect(f);f.connect(g);g.connect(ac.destination);n.start(t)}catch(e){}}
