@@ -8,7 +8,7 @@ public class Hatirlatici extends BroadcastReceiver {
   if(k.getTimeInMillis()<=System.currentTimeMillis()+1000)k.add(Calendar.DAY_OF_MONTH,1);
   PendingIntent pi=PendingIntent.getBroadcast(c,1,new Intent(c,Hatirlatici.class),0x04000000|0x08000000);
   AlarmManager am=(AlarmManager)c.getSystemService("alarm");
-  if(Build.VERSION.SDK_INT>=23)am.setExactAndAllowWhileIdle(0,k.getTimeInMillis(),pi);else am.setExact(0,k.getTimeInMillis(),pi);}catch(Exception e){}}
+  if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms())am.setAndAllowWhileIdle(0,k.getTimeInMillis(),pi);else if(Build.VERSION.SDK_INT>=23)am.setExactAndAllowWhileIdle(0,k.getTimeInMillis(),pi);else am.setExact(0,k.getTimeInMillis(),pi);}catch(Exception e){}}
  static void bildir(Context c){kanal(c);
   Bitmap b=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);Paint p=new Paint(1);p.setColor(0xFFFFFFFF);new Canvas(b).drawCircle(32,36,22,p);
   Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,"hatir"):new Notification.Builder(c);
