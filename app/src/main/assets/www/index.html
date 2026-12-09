@@ -398,7 +398,10 @@ async function hava(){try{const r=await fetch(`https://api.open-meteo.com/v1/for
 /* ---------- OCR ---------- */
 let ocrW=null;
 function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('yüklenemedi: '+src));document.head.appendChild(e)})}
-async function blobUrl(path,type){const r=await fetch(path);if(!r.ok)throw new Error('yüklenemedi: '+path);return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}))}
+function xhrBuf(path){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('GET',path);x.responseType='arraybuffer';x.onload=()=>x.response&&x.response.byteLength?ok(x.response):no(new Error('boş yanıt'));x.onerror=()=>no(new Error('XHR hatası'));x.send()})}
+async function dosyaAl(path){try{const r=await fetch(path);if(r.ok)return await r.arrayBuffer()}catch(e){}
+ try{return await xhrBuf(path)}catch(e){throw new Error('dosya yüklenemedi ('+path.split('/').pop()+')')}}
+async function blobUrl(path,type){return URL.createObjectURL(new Blob([await dosyaAl(path)],{type}))}
 function sureli(p,ms,msg){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))])}
 async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadScript('tess/tesseract.min.js');
  /* Android WebView, arka plan işçisinin dosya isteklerini uygulama içinden yanıtlamıyor; dosyaları burada yükleyip hazır veriyoruz */

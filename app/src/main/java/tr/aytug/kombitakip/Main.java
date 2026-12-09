@@ -9,7 +9,9 @@ public class Main extends Activity {
   w.setWebViewClient(new WebViewClient(){
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){Uri u=r.getUrl();
     if("app.kombi".equals(u.getHost())){String p=u.getPath();if(p==null||p.equals("/"))p="/index.html";
-     try{return new WebResourceResponse(mime(p),"utf-8",getAssets().open("www"+p));}catch(IOException e){return null;}}
+     try{String m=mime(p);java.util.Map<String,String> h=new java.util.HashMap<String,String>();h.put("Access-Control-Allow-Origin","*");h.put("Cache-Control","no-cache");
+      return new WebResourceResponse(m,m.startsWith("text/")||m.endsWith("javascript")?"utf-8":null,200,"OK",h,getAssets().open("www"+p));}
+     catch(IOException e){return new WebResourceResponse("text/plain","utf-8",404,"Not Found",null,new java.io.ByteArrayInputStream(new byte[0]));}}
     return null;}
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if("app.kombi".equals(u.getHost()))return false;
     try{startActivity(new Intent("android.intent.action.VIEW",u));}catch(Exception e){}return true;}});
