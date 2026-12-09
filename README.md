@@ -1,6 +1,6 @@
 # Kombi Takip
 
-Doğalgaz sayacını, faturaları ve kombi ayarlarını takip eden Android uygulaması. İnternetsiz çalışır, veriler yalnızca telefonda tutulur.
+Doğalgaz sayacını, faturaları ve kombi ayarlarını takip eden Android uygulaması. Hava durumu dışında internetsiz çalışır, veriler yalnızca telefonda tutulur.
 
 ## İndir ve kur
 **[KombiTakip.apk'yı indir](https://github.com/aytugoguz/kombi-takip/releases/latest/download/KombiTakip.apk)**
