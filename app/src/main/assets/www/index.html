@@ -56,8 +56,12 @@ nav button.on{color:var(--acc);font-weight:700}
 .bar{height:22px;border-radius:11px;background:var(--line);overflow:hidden;position:relative;margin:10px 0 4px}
 .bar i{display:block;height:100%;border-radius:11px}
 .bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:baseline}
-.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:700;text-align:right}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.kv>.kt{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.kv>.kt.genis{grid-column:1/-1}
+.kv dt{color:var(--mut);font-size:14px;line-height:1.3;margin:0 0 6px;font-weight:500}
+.kv dd{margin:0;font-weight:800;font-size:clamp(17px,5vw,20px);line-height:1.15;text-align:left;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.01em}
+.kv dd small{display:block;font-size:13.5px;font-weight:500;color:var(--mut);margin-top:4px;letter-spacing:0}
 .tip{border-left:5px solid var(--acc)}
 </style>
 <section id="v-bugun" class="view">
@@ -488,6 +492,19 @@ let cur='bugun';
 function show(v){cur=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(v==='grafik')renderGrafik()}
 function renderAll(){renderBugun();renderFatura();renderKombi();renderAyar();if(cur==='grafik')renderGrafik()}
 
+/* etiket-değer listelerini kutucuklara çevir: üstte etiket, altta değer, ek bilgi küçük satırda */
+function kvDuzenle(){document.querySelectorAll('dl.kv:not([data-t])').forEach(dl=>{dl.dataset.t='1';const k=[...dl.children];
+ for(let i=0;i<k.length;i++){if(k[i].tagName!=='DT'||!k[i+1]||k[i+1].tagName!=='DD')continue;const dt=k[i],dd=k[i+1];i++;
+  const w=document.createElement('div');w.className='kt';dl.insertBefore(w,dt);w.append(dt,dd);
+  if(!dd.children.length){const t=dd.textContent.trim();let m=null;
+   if(t.includes(' · ')){const j=t.indexOf(' · ');m=[t.slice(0,j),t.slice(j+3)]}
+   else if(t.includes(' → ')){const j=t.indexOf(' → ');m=[t.slice(0,j),t.slice(j+3)]}
+   else{const r=t.match(/^(.+?)\s*\((.+)\)$/);if(r)m=[r[1],r[2]]}
+   if(m){dd.textContent=m[0];const sm=document.createElement('small');sm.textContent=m[1];dd.appendChild(sm)}}
+  if(dt.textContent.length>26)w.classList.add('genis')}
+ const n=dl.children.length;if(n%2===1&&!dl.lastElementChild.classList.contains('genis'))dl.lastElementChild.classList.add('genis')})}
+new MutationObserver(kvDuzenle).observe(document.body,{childList:true,subtree:true});
+
 load();
 $('sayacTarih').value=today();
 if(APK){$('camRow').hidden=false;$('kamBtn').onclick=kamera}
@@ -525,7 +542,7 @@ $('yapistir').onclick=()=>importTxt($('yedekTxt').value);
 $('iceIn').onchange=async e=>{const fl=e.target.files[0];if(fl)importTxt(await fl.text());e.target.value=''};
 $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 const ro1=new ResizeObserver(()=>{if(cur==='grafik')renderGrafik()});ro1.observe($('fig1'));
-renderAll();hava();
+renderAll();hava();kvDuzenle();
 }
 </script>
 </body>
