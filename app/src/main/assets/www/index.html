@@ -171,6 +171,14 @@ details ul{margin:6px 0;padding-left:20px}details li{margin:4px 0}</style>
   <div class="row" style="margin-top:8px"><button id="kopyala">Metni kopyala</button><button id="yapistir">Metinden geri yükle</button></div>
   <p id="yedekMsg" class="small mut"></p>
  </div>
+ <div class="card"><h2>Verileri düzenle</h2>
+  <p class="small mut" style="margin-top:0">Tek bir faturayı Faturalar sekmesinden, tek bir okumayı Grafik sekmesindeki tablodan düzenleyip silebilirsin. Toplu silmeden önce yedek almanı öneririm.</p>
+  <div class="row"><div><label for="silYil">Yıl</label><select id="silYil"></select></div></div>
+  <div class="row" style="margin-top:8px"><button id="silYilFat">Bu yılın faturalarını sil</button><button id="silYilOku">Bu yılın okumalarını sil</button></div>
+  <div class="row" style="margin-top:8px"><button id="silTumFat">Tüm faturaları sil</button><button id="silTumOku">Tüm okumaları sil</button></div>
+  <div class="row" style="margin-top:8px"><button id="sifirla" style="color:var(--bad);border-color:var(--bad)">Her şeyi sıfırla</button></div>
+  <p id="silMsg" class="small mut"></p>
+ </div>
 </section>
 </main>
 
@@ -379,7 +387,8 @@ function renderKombi(){const k=S.kombi;$('kazan').value=k.kazan;$('musluk').valu
 
 /* ---------- ayarlar ---------- */
 function renderAyar(){$('limBox').innerHTML=AY.map((a,i)=>`<div><label for="lim${i+1}">${a}</label><input id="lim${i+1}" inputmode="decimal" value="${String(S.lim[i+1]).replace('.',',')}"></div>`).join('');
- $('apiKey').value=S.apiKey||'';$('model').value=S.model;$('oneri').checked=!!S.oneri;$('hatir').value=S.hatir;$('gpay').value=S.gpay;$('sehir').value=S.sehir||''}
+ $('apiKey').value=S.apiKey||'';$('model').value=S.model;$('oneri').checked=!!S.oneri;$('hatir').value=S.hatir;$('gpay').value=S.gpay;$('sehir').value=S.sehir||'';
+ const yy=new Set([...S.bills.map(b=>b.son.slice(0,4)),...S.reads.map(r=>r.d.slice(0,4))]);yy.add(today().slice(0,4));const sy=$('silYil'),sec=sy.value;sy.innerHTML=[...yy].sort().reverse().map(y=>`<option>${y}</option>`).join('');if(sec&&yy.has(sec))sy.value=sec}
 async function limAra(){const key=$('apiKey').value.trim(),model=$('model').value.trim()||'gemini-flash-latest';S.apiKey=key;S.model=model;save();
  if(!key){$('limSonuc').innerHTML='<p class="small">Anahtar girilmedi. "Google\'da ara" ile bakıp rakamları yukarıya elle girebilirsin.</p>';return}
  $('limSonuc').innerHTML='<p class="small mut">Araştırılıyor…</p>';
@@ -539,6 +548,14 @@ $('disa').onclick=()=>{const t=exportTxt();$('yedekTxt').value=t;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='kombi_yedek_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('yedekMsg').textContent='Dosya indirildi. İnmediyse aşağıdaki metni kopyala.'}catch(e){$('yedekMsg').textContent='Aşağıdaki metni kopyala ve sakla.'}};
 $('kopyala').onclick=async()=>{const t=$('yedekTxt').value||exportTxt();$('yedekTxt').value=t;try{await navigator.clipboard.writeText(t);$('yedekMsg').textContent='Kopyalandı.'}catch(e){$('yedekTxt').select();$('yedekMsg').textContent='Metni seçip kopyala.'}};
 $('yapistir').onclick=()=>importTxt($('yedekTxt').value);
+function onayla(baslik,metin,is){modal(`<h2>${baslik}</h2><p>${metin}</p><p class="row"><button class="pri" id="evet" style="background:var(--bad);border-color:var(--bad)">Evet, sil</button><button id="mKapat">Vazgeç</button></p>`);$('evet').onclick=()=>{is();save();closeModal();renderAll();if(cur==='grafik')renderGrafik()}}
+$('silYilFat').onclick=()=>{const y=$('silYil').value,n=S.bills.filter(b=>b.son.startsWith(y)).length;if(!n){$('silMsg').textContent=y+' yılına ait fatura yok.';return}
+ onayla('Faturaları sil',`${y} yılına ait ${n} fatura silinsin mi?`,()=>{S.bills=S.bills.filter(b=>!b.son.startsWith(y));$('silMsg').textContent=`${y} faturaları silindi.`})};
+$('silYilOku').onclick=()=>{const y=$('silYil').value,n=S.reads.filter(r=>r.d.startsWith(y)).length;if(!n){$('silMsg').textContent=y+' yılına ait okuma yok.';return}
+ onayla('Okumaları sil',`${y} yılına ait ${n} sayaç okuması silinsin mi?`,()=>{S.reads=S.reads.filter(r=>!r.d.startsWith(y));$('silMsg').textContent=`${y} okumaları silindi.`})};
+$('silTumFat').onclick=()=>onayla('Tüm faturaları sil',`${S.bills.length} faturanın hepsi silinsin mi?`,()=>{S.bills=[];$('silMsg').textContent='Tüm faturalar silindi.'});
+$('silTumOku').onclick=()=>onayla('Tüm okumaları sil',`${S.reads.length} okumanın hepsi silinsin mi?`,()=>{S.reads=[];$('silMsg').textContent='Tüm okumalar silindi.'});
+$('sifirla').onclick=()=>onayla('Her şeyi sıfırla','Faturalar, okumalar, kombi notları ve ayarlar silinip uygulama ilk kurulum haline dönsün mü? Bu geri alınamaz.',()=>{S=JSON.parse(JSON.stringify(DEF));$('silMsg').textContent='Uygulama sıfırlandı.'});
 $('iceIn').onchange=async e=>{const fl=e.target.files[0];if(fl)importTxt(await fl.text());e.target.value=''};
 $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 const ro1=new ResizeObserver(()=>{if(cur==='grafik')renderGrafik()});ro1.observe($('fig1'));
