@@ -11,8 +11,14 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk KombiTakip.apk
+      - name: Imza sifresi kontrol
+        run: |
+          test -n "$IMZA_SIFRESI" && test -n "$IMZA_DOSYASI" || (echo "IMZA_SIFRESI / IMZA_DOSYASI secret eksik" && exit 1)
+          echo "$IMZA_DOSYASI" | base64 -d > kombi-imza.p12
+        env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}', IMZA_DOSYASI: '${{ secrets.IMZA_DOSYASI }}' }
+      - run: gradle assembleRelease
+        env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}' }
+      - run: cp app/build/outputs/apk/release/app-release.apk KombiTakip.apk
       - uses: actions/upload-artifact@v4
         with: { name: KombiTakip-apk, path: KombiTakip.apk }
       - uses: softprops/action-gh-release@v2

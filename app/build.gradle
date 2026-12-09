@@ -2,8 +2,15 @@ plugins { id 'com.android.application' }
 android {
   namespace 'tr.aytug.kombitakip'
   compileSdk 34
-  defaultConfig { applicationId 'tr.aytug.kombitakip'; minSdk 24; targetSdk 34; versionCode 2; versionName '1.1' }
-  aaptOptions { noCompress 'gz', 'wasm' }
+  defaultConfig { applicationId 'tr.aytug.kombitakip'; minSdk 24; targetSdk 34; versionCode 3; versionName '1.2' }
+  aaptOptions { noCompress 'gz', 'wasm', 'bin' }
   compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+  signingConfigs {
+    release {
+      storeFile rootProject.file('kombi-imza.p12'); storeType 'pkcs12'
+      storePassword System.getenv('IMZA_SIFRESI'); keyAlias 'kombi'; keyPassword System.getenv('IMZA_SIFRESI')
+    }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
   lint { abortOnError false; checkReleaseBuilds false }
 }
