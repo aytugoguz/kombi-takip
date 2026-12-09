@@ -406,7 +406,7 @@ function sureli(p,ms,msg){return Promise.race([p,new Promise((_,no)=>setTimeout(
 async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadScript('tess/tesseract.min.js');
  /* Android WebView, arka plan işçisinin dosya isteklerini uygulama içinden yanıtlamıyor; dosyaları burada yükleyip hazır veriyoruz */
  const js='application/javascript';
- const [wk,core,lang]=await Promise.all([blobUrl('tess/worker.min.js',js),blobUrl('tess/tesseract-core-lstm.wasm.js',js),blobUrl('tess/eng.traineddata.gz','application/octet-stream')]);
+ const [wk,core,lang]=await Promise.all([blobUrl('tess/worker.min.js',js),blobUrl('tess/tesseract-core-lstm.wasm.js',js),blobUrl('tess/eng-traineddata.bin','application/octet-stream')]);
  const shim='const __of=self.fetch.bind(self);self.fetch=(u,o)=>String(u).indexOf("eng.traineddata")>=0?__of("'+lang+'"):__of(u,o);\nimportScripts("'+wk+'");';
  const wp=URL.createObjectURL(new Blob([shim],{type:js}));
  const w=await sureli(Tesseract.createWorker('eng',1,{workerPath:wp,workerBlobURL:false,corePath:core+'#core.js',langPath:location.origin+'/tess',gzip:true,cacheMethod:'none'}),90000,'Okuma motoru başlatılamadı (zaman aşımı)');
