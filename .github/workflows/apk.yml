@@ -31,6 +31,6 @@ jobs:
         with:
           tag_name: son-surum
           name: Kombi Takip (son sürüm)
-          body: Telefona yüklemek için aşağıdaki KombiTakip.apk dosyasına dokun.
+          body: "Telefona yüklemek için aşağıdaki KombiTakip.apk dosyasına dokun. Güncellerken silmeden üstüne kur; verilerin kalır."
           make_latest: true
           files: KombiTakip.apk

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viessmann Kombi Takip Sistemi</title>
+<title>Kombi Takip</title>
 <meta name="claude:search" content="Kişisel doğalgaz ve kombi takip uygulaması. Günlük sayaç endeksi girilir; uygulama dönem ortalamasını, kalan kademe kotasını, günlük izin verilen tüketimi ve tahmini faturayı gösterir. Fatura PDF'i yüklenir, kademe fiyatları faturadan hesaplanır; grafik, fatura geçmişi, kombi ayar günlüğü ve yedekleme içerir. Sayaç takip, fatura tahmin aracı.">
 <style>
 /* VOICE: sakin, net, ev aleti ekranı gibi – büyük rakamlar, az söz
@@ -42,7 +42,7 @@ nav button.on{color:var(--acc);font-weight:700}
 </style>
 <header><div class="wrap">
 <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 2 6 4 7 1-5 0-9 2-14z" fill="#e8590c"/><path d="M20 20c2 3 5 5 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="#ffd8a8"/></svg>
-<div><h1>Viessmann Kombi Takip Sistemi</h1><p>Lüleburgaz / Kırklareli · Vitodens</p></div>
+<div><h1>Kombi Takip</h1><p>Doğalgaz sayacı, fatura ve kombi takibi</p></div>
 </div></header>
 
 <main class="wrap">
@@ -130,7 +130,7 @@ details ul{margin:6px 0;padding-left:20px}details li{margin:4px 0}</style>
    <li>Ekranda "Lb": pil zayıf, 2 AAA alkalin pili birlikte değiştir. 15 günden uzun kullanılmayacaksa pilleri çıkar.</li>
    <li>Kalibrasyon: kapalıyken Aç/Kapa 3 sn → "CAL" menüsü, −8…+8 °C (önerilen 0,0).</li>
   </ul></details>
-  <details><summary>Vitodens kombi</summary><ul>
+  <details><summary>Viessmann Vitodens kombi (bu model için)</summary><ul>
    <li>Oda termostatlı çalışmada kazan suyu (gidiş) sabittir; termostat kombiyi açıp kapatır.</li>
    <li>Sistem basıncı 1,0 bar'ın altındaysa su ekle veya servisi ara.</li>
    <li>Ekranda alev simgesi ve "CL" yanıp sönüyorsa brülör kilitli: hata numarasını not al, iki tuşa ~4 sn basarak aç. Tekrarlarsa servis.</li>
@@ -143,7 +143,7 @@ details ul{margin:6px 0;padding-left:20px}details li{margin:4px 0}</style>
 
 <!-- AYARLAR -->
 <section id="v-ayar" class="view" hidden>
- <div class="card"><h2>Kademe limitleri (Kırklareli, Sm³)</h2>
+ <div class="card"><h2>Kademe limitleri (Sm³)</h2><p class="small mut" style="margin-top:0">Varsayılan değerler Kırklareli içindir; farklı bir ildeysen faturandaki ya da dağıtım şirketinin açıkladığı aylık limitleri gir.</p>
   <p class="small mut" style="margin-top:0">Kasım ve Aralık 2026 BOTAŞ'ın artırdığı değerlerle. Okuma dönemi iki aya denk gelirse limit gün sayısına göre orantılanır.</p>
   <div class="grid2" id="limBox"></div>
   <p><button class="pri" id="limKaydet">Limitleri kaydet</button></p>
@@ -158,7 +158,8 @@ details ul{margin:6px 0;padding-left:20px}details li{margin:4px 0}</style>
   <p class="small mut">Kapalıyken uygulama sadece rakamları gösterir.</p>
   <div class="row"><div><label for="hatir">Akşam hatırlatması</label><input id="hatir" type="time"></div><div><label for="gpay">Güvenlik payı (%)</label><input id="gpay" type="number" step="1" min="0" max="20"></div></div>
   <p class="small mut">Hatırlatma bildirimi telefon uygulamasında (APK) çalışır. Güvenlik payı, limiti bu oran kadar düşük kabul eder.</p>
-  <p><button class="pri" id="tercihKaydet">Kaydet</button></p>
+  <div><label for="sehir">Şehir (hava durumu için)</label><input id="sehir" placeholder="örn. Lüleburgaz"></div>
+  <p><button class="pri" id="tercihKaydet">Kaydet</button></p><p class="small mut" id="sehirMsg"></p>
  </div>
  <div class="card"><h2>Yedekleme</h2>
   <div class="row"><button id="disa">Dışa aktar</button><label class="btn" style="margin:0">Dosyadan geri yükle<input id="iceIn" type="file" accept=".json,application/json" hidden></label></div>
@@ -190,13 +191,11 @@ const APK=!!window.Android;
 const DEF_LIM={1:280.18,2:268.85,3:341.29,4:183.89,5:101.62,6:38.31,7:20.39,8:18.60,9:19.02,10:39.88,11:219.35,12:348.86};
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const DEF={v:1,lim:{...DEF_LIM},oneri:false,hatir:'22:00',gpay:3,apiKey:'',model:'gemini-flash-latest',
- lat:41.405,lon:27.356,
- kombi:{kazan:51,musluk:47,prog:[['P0','00:00',21.5],['P1','05:30',23],['P2','06:30',24],['P3','17:30',24],['P4','23:00',21.5]]},
- bills:[
-  {id:'b1',ilk:'2026-10-03',son:'2026-11-05',ilkE:7247,sonE:7317,m3:70,k:1.00997,isil:9465.72,kwh:777.756,k1kwh:94.27347,k1tl:150.46,k2kwh:683.48265,k2tl:1654.66,toplam:1805.11,destek:1705.89},
-  {id:'b2',ilk:'2026-11-05',son:'2026-12-04',ilkE:7317,sonE:7482,m3:165,k:1.02527,isil:9416.98,kwh:1851.476,k1kwh:1851.477,k1tl:2956.90,k2kwh:0,k2tl:0,toplam:2956.89,destek:6984.77}],
- reads:[{d:'2026-12-08',e:7519},{d:'2026-12-09',e:7529.5}],
- log:[{d:'2026-12-01',t:'Termostat programı son haline getirildi (P0–P4), kazan suyu 51 °C, musluk 47 °C.'}],
+ lat:41.405,lon:27.356,sehir:'',
+ kombi:{kazan:55,musluk:45,prog:[['P0','00:00',20],['P1','06:00',22],['P2','08:00',21],['P3','17:00',22],['P4','23:00',20]]},
+ bills:[],
+ reads:[],
+ log:[],
  wx:{}};
 let S;
 const store={get(){try{if(window.Android&&Android.load){return Android.load()||null}return localStorage.getItem(KEY)}catch(e){return null}},
@@ -276,7 +275,7 @@ function renderBugun(){const o=period(),pr=o.pr;let h='';
  <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/o.limHam*100,0)} · limit ${f(o.limHam,1)} Sm³ (${trd(o.start)} → ${trd(o.end)})</div>
  ${o.projS>o.limHam&&!o.asildi?`<p class="small" style="color:var(--bad);margin-bottom:0">Limit aşılırsa tahmini fatura ${tl(o.projTL)}; altında kalırsan ${tl(o.projTL1)}. Fark: ${tl(o.projTL-o.projTL1)}.</p>`:''}</div>`;
  const c=coef(),t0=S.wx[today()],t1=S.wx[ds(dn(today())+1)];
- if(t0!=null||t1!=null){h+=`<div class="card"><h3 style="margin-top:0">Hava (Lüleburgaz)</h3><dl class="kv">
+ if(t0!=null||t1!=null){h+=`<div class="card"><h3 style="margin-top:0">Hava (${esc(S.sehir||"Lüleburgaz")})</h3><dl class="kv">
  ${t0!=null?`<dt>Bugün ortalama</dt><dd class="num">${f(t0,1)} °C</dd>`:''}
  ${t1!=null?`<dt>Yarın ortalama</dt><dd class="num">${f(t1,1)} °C</dd>`:''}
  ${c&&t1!=null?`<dt>Yarın beklenen</dt><dd class="num">~${f(c*hdd(t1),1)} m³</dd>`:''}</dl>
@@ -374,7 +373,7 @@ function renderKombi(){const k=S.kombi;$('kazan').value=k.kazan;$('musluk').valu
 
 /* ---------- ayarlar ---------- */
 function renderAyar(){$('limBox').innerHTML=AY.map((a,i)=>`<div><label for="lim${i+1}">${a}</label><input id="lim${i+1}" inputmode="decimal" value="${String(S.lim[i+1]).replace('.',',')}"></div>`).join('');
- $('apiKey').value=S.apiKey||'';$('model').value=S.model;$('oneri').checked=!!S.oneri;$('hatir').value=S.hatir;$('gpay').value=S.gpay}
+ $('apiKey').value=S.apiKey||'';$('model').value=S.model;$('oneri').checked=!!S.oneri;$('hatir').value=S.hatir;$('gpay').value=S.gpay;$('sehir').value=S.sehir||''}
 async function limAra(){const key=$('apiKey').value.trim(),model=$('model').value.trim()||'gemini-flash-latest';S.apiKey=key;S.model=model;save();
  if(!key){$('limSonuc').innerHTML='<p class="small">Anahtar girilmedi. "Google\'da ara" ile bakıp rakamları yukarıya elle girebilirsin.</p>';return}
  $('limSonuc').innerHTML='<p class="small mut">Araştırılıyor…</p>';
@@ -511,7 +510,10 @@ $('kombiKaydet').onclick=()=>{const k=S.kombi,ch=[];const kz=num($('kazan').valu
  if(ch.length||n)S.log.push({d:today(),t:ch.join(', ')+(n?(ch.length?' · ':'')+n:'')});$('kombiNot').value='';save();renderAll()};
 $('limKaydet').onclick=()=>{for(let i=1;i<=12;i++){const v=num($('lim'+i).value);if(v>0)S.lim[i]=v}save();renderAll();$('limKaydet').textContent='Kaydedildi ✓';setTimeout(()=>$('limKaydet').textContent='Limitleri kaydet',1500)};
 $('limAra').onclick=limAra;
-$('tercihKaydet').onclick=()=>{S.oneri=$('oneri').checked;S.hatir=$('hatir').value||'22:00';S.gpay=num($('gpay').value)||0;S.apiKey=$('apiKey').value.trim();S.model=$('model').value.trim()||S.model;save();
+async function sehirBul(ad){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(ad));const j=await r.json();return j.results&&j.results[0]}
+$('tercihKaydet').onclick=async()=>{const yeni=$('sehir').value.trim();
+ if(yeni&&yeni!==S.sehir){$('sehirMsg').textContent='Şehir aranıyor…';try{const g=await sehirBul(yeni);if(g){S.lat=g.latitude;S.lon=g.longitude;S.sehir=g.name;S.wx={};$('sehirMsg').textContent=`Konum: ${g.name}${g.admin1?' / '+g.admin1:''}`;setTimeout(hava,50)}else $('sehirMsg').textContent='Şehir bulunamadı, adı kontrol et.'}catch(e){$('sehirMsg').textContent='Şehir aranamadı (internet bağlantısını kontrol et).'}}
+S.oneri=$('oneri').checked;S.hatir=$('hatir').value||'22:00';S.gpay=num($('gpay').value)||0;S.apiKey=$('apiKey').value.trim();S.model=$('model').value.trim()||S.model;save();
  try{if(window.Android&&Android.setReminder)Android.setReminder(S.hatir)}catch(e){}renderAll();$('tercihKaydet').textContent='Kaydedildi ✓';setTimeout(()=>$('tercihKaydet').textContent='Kaydet',1500)};
 $('disa').onclick=()=>{const t=exportTxt();$('yedekTxt').value=t;
  try{if(window.Android&&Android.saveFile){Android.saveFile('kombi_yedek_'+today()+'.json',t);$('yedekMsg').textContent='Yedek İndirilenler klasörüne kaydedildi.';return}

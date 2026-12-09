@@ -1,15 +1,27 @@
 # Kombi Takip
 
-Doğalgaz sayacı ve kombi tüketimini takip eden Android uygulaması.
+Doğalgaz sayacını, faturaları ve kombi ayarlarını takip eden Android uygulaması. İnternetsiz çalışır, veriler yalnızca telefonda tutulur.
 
-## APK nasıl alınır?
+## İndir ve kur
 **[KombiTakip.apk'yı indir](https://github.com/aytugoguz/kombi-takip/releases/latest/download/KombiTakip.apk)**
 
-Ya da sağdaki **Releases** bölümünden "Kombi Takip (son sürüm)" → `KombiTakip.apk`.
+1. Bağlantıyı telefonda aç, `KombiTakip.apk` iner.
+2. Dosyaya dokun. Telefon izin isterse **bilinmeyen kaynaklardan yüklemeye** izin ver.
+3. Play Protect sorarsa **Yükle**'ye dokun.
 
-Her dosya değişikliğinde APK otomatik olarak yeniden derlenir.
+Güncellemeler aynı bağlantıdan iner; **silmeden üstüne kur**, verilerin kalır.
 
-## Klasörler
-- `app/src/main/assets/www/index.html` → uygulamanın arayüzü
-- `app/src/main/java/...` → Android tarafı (bildirim, kaydetme)
-- `.github/workflows/apk.yml` → otomatik APK derleme ayarı
+## Neler yapar
+- **Sayaç okuma:** Endeksi elle gir ya da kamerayla okut (8 haneli mekanik sayaçlar için).
+- **Fatura:** PDF faturayı yükle, tüketim ve tutar otomatik okunur.
+- **Kademe takibi:** Aylık limitlere göre ne kadar kaldığını gösterir.
+- **Hava ve tüketim:** Ayarlar'dan şehrini gir, günlük sıcaklıkla tüketimi karşılaştırır.
+- **Hatırlatma:** Her akşam sayaç okuma bildirimi.
+- **Yedek:** Verileri dosyaya aktar / geri yükle.
+
+## İlk kurulumda
+- **Ayarlar → Şehir:** Hava durumu için şehrini yaz ve kaydet.
+- **Kademe limitleri:** Varsayılanlar Kırklareli içindir; farklı bir ildeysen kendi limitlerini gir.
+
+## Geliştirici notu
+`app/src/main/assets/www/index.html` arayüz, `app/src/main/java/...` Android tarafı. Her değişiklikte GitHub Actions APK'yı derleyip Releases'e koyar.
