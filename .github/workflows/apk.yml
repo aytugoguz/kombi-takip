@@ -16,6 +16,7 @@ jobs:
         run: |
           S=$(printf '%s' "$IMZA_SIFRESI" | tr -d ' \r\n\t'); D=$(printf '%s' "$IMZA_DOSYASI" | tr -d ' \r\n\t')
           echo "::notice::sifre=${#S} dosya=${#D} karakter"
+          case "$D" in *=*) D="${D%%=*}=";; esac
           if [ -z "$S" ] || [ -z "$D" ]; then echo "::error::secret bos veya eksik"; exit 11; fi
           if ! printf '%s' "$D" | base64 -d > kombi-imza.p12 2>err.txt; then echo "::error::base64 cozulemedi: $(head -c 200 err.txt)"; exit 12; fi
           echo "::notice::anahtar dosyasi $(stat -c %s kombi-imza.p12) bayt"
