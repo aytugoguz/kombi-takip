@@ -232,10 +232,11 @@ function allPoints(){const P=[];for(const b of bills()){P.push({d:b.ilk,e:b.ilkE
 function daily(){const P=allPoints(),out={};for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dd=dn(b.d)-dn(a.d);if(dd<=0)continue;const v=(b.e-a.e)/dd;for(let n=dn(a.d)+1;n<=dn(b.d);n++)out[ds(n)]=v}return out}
 function period(){const B=bills(),last=B[B.length-1];const start=last?last.son:today(),startE=last?last.sonE:0;
  const end=addMonth(start),days=dn(end)-dn(start);
- const lim=limitFor(start,end)*(1-(+S.gpay||0)/100),limHam=limitFor(start,end);
+ /* limit: dönemin başladığı ayın (faturanın düştüğü ayın) tam aylık limiti */
+ const ay=+start.split('-')[1],limHam=+S.lim[ay]||0,lim=limHam*(1-(+S.gpay||0)/100);
  const R=S.reads.filter(r=>dn(r.d)>dn(start)).sort((a,b)=>dn(a.d)-dn(b.d));
  const lr=R[R.length-1];const pr=prices();
- const o={start,startE,end,days,lim,limHam,R,pr,has:!!lr};
+ const o={start,startE,end,days,lim,limHam,ay,R,pr,has:!!lr};
  if(!lr)return o;
  o.lastE=lr.e;o.lastD=lr.d;o.used=lr.e-startE;o.el=Math.max(1,dn(lr.d)-dn(start));o.avg=o.used/o.el;o.rem=days-o.el;
  o.usedS=o.used*pr.k;o.proj=o.avg*days;o.projS=o.proj*pr.k;o.pct=o.projS/lim;
@@ -251,7 +252,7 @@ function coef(){const D=daily();let m=0,h=0;const keys=Object.keys(D).sort().sli
 
 /* ---------- bugün ---------- */
 function renderBugun(){const o=period(),pr=o.pr;let h='';
- if(!o.has){h=`<div class="card"><h2>Yeni dönem başladı</h2><p>Dönem ${trd(o.start)} tarihinde ${f(o.startE,2)} endeksiyle başladı. İlk sayaç okumasını gir.</p><p class="mut">Dönem limiti: <span class="num">${f(o.lim,1)} Sm³</span> · Günlük ideal: <span class="num">${f(o.lim/pr.k/o.days,1)} m³</span></p></div>`;$('rapor').innerHTML=h;return}
+ if(!o.has){h=`<div class="card"><h2>Yeni dönem başladı</h2><p>Dönem ${trd(o.start)} tarihinde ${f(o.startE,2)} endeksiyle başladı. İlk sayaç okumasını gir.</p><p class="mut">${AY[o.ay-1]} limiti: <span class="num">${f(o.limHam,1)} Sm³</span> (güvenlik payıyla ${f(o.lim,1)}) · Günlük ideal: <span class="num">${f(o.lim/pr.k/o.days,1)} m³</span></p></div>`;$('rapor').innerHTML=h;return}
  let col,dur;
  if(o.asildi){col='var(--bad)';dur='Limit aşıldı: dönemin tamamı Kademe-2 fiyatından yazılacak.'}
  else if(o.rem<=0){col='var(--mut)';dur='Dönem süresi doldu, yeni faturayı yükle.'}
@@ -263,17 +264,18 @@ function renderBugun(){const o=period(),pr=o.pr;let h='';
  <div class="big num" style="color:${o.rem>0&&!o.asildi?col:'var(--mut)'}">${o.rem>0&&!o.asildi?f(Math.max(0,o.izin),1):'–'}<span style="font-size:.4em"> m³</span></div>
  <p style="margin:10px 0 0;font-weight:700"><span class="light" style="background:${col}"></span>${dur}</p></div>`;
  h+=`<div class="card"><dl class="kv">
+ <dt>Dönem başı (son fatura)</dt><dd class="num">${f(o.startE,2)} · ${trd(o.start)}</dd>
  <dt>Son okuma</dt><dd class="num">${f(o.lastE,2)} · ${trd(o.lastD)}</dd>
+ <dt>Son faturadan beri</dt><dd class="num">${f(o.used,2)} m³ (${f(o.usedS,1)} Sm³)</dd>
  <dt>Dönem</dt><dd class="num">${o.el}. gün / ${o.days}</dd>
- <dt>Kullanılan</dt><dd class="num">${f(o.used,1)} m³ (${f(o.usedS,1)} Sm³)</dd>
  <dt>Dönem ortalaması</dt><dd class="num">${f(o.avg,2)} m³/gün</dd>
  ${o.avg7!=null?`<dt>Son ${o.avg7g} gün ortalaması</dt><dd class="num">${f(o.avg7,2)} m³/gün</dd>`:''}
  <dt>Şu ana kadar fatura</dt><dd class="num">${tl(o.tutar)}</dd>
  <dt>Dönem sonu tahmini</dt><dd class="num">${f(o.proj,0)} m³ → ${tl(o.projTL)}</dd>
  <dt>Kalan kota</dt><dd class="num">${f(Math.max(0,o.kalanS),1)} Sm³ · ${o.rem} gün</dd></dl>
  <div class="bar" aria-label="Kota kullanımı"><i style="width:${pu}%;background:${col}"></i><em style="left:calc(${pp}% - 1px)" title="Dönem sonu tahmini"></em></div>
- <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/o.limHam*100,0)} · limit ${f(o.limHam,1)} Sm³ (${trd(o.start)} → ${trd(o.end)})</div>
- ${o.projS>o.limHam&&!o.asildi?`<p class="small" style="color:var(--bad);margin-bottom:0">Limit aşılırsa tahmini fatura ${tl(o.projTL)}; altında kalırsan ${tl(o.projTL1)}. Fark: ${tl(o.projTL-o.projTL1)}.</p>`:''}</div>`;
+ <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/o.limHam*100,0)} · ${AY[o.ay-1]} limiti ${f(o.limHam,1)} Sm³ (güvenlik payıyla ${f(o.lim,1)}) · sonraki fatura okuması yaklaşık ${trd(ds(dn(o.end)-1))} – ${trd(ds(dn(o.end)+1))}</div>
+ ${o.asildi?'':`<p class="small" style="margin-bottom:0">Dönem sonu tahmini ${f(o.proj,0)} m³ için: limit içinde kalırsan <b>${tl(o.projTL1)}</b> · limit aşılırsa <b style="color:var(--bad)">${tl(o.proj*pr.p2)}</b> (fark ${tl(o.proj*pr.p2-o.projTL1)}).</p>`}</div>`;
  const c=coef(),t0=S.wx[today()],t1=S.wx[ds(dn(today())+1)];
  if(t0!=null||t1!=null){h+=`<div class="card"><h3 style="margin-top:0">Hava (${esc(S.sehir||"Lüleburgaz")})</h3><dl class="kv">
  ${t0!=null?`<dt>Bugün ortalama</dt><dd class="num">${f(t0,1)} °C</dd>`:''}
