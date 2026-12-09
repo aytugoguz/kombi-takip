@@ -1,0 +1,6 @@
+Kombi Takip – Android projesi
+Bu klasör, Android SDK'ya erişimi olan bir ortamda APK'ya çevrilmeye hazırdır.
+Komut: gradle assembleDebug   (Gradle 8.7, JDK 17, Android SDK 34)
+Çıktı: app/build/outputs/apk/debug/app-debug.apk
+Uygulama arayüzü: app/src/main/assets/www/index.html (OCR ve PDF okuyucu dosyaları dahil, internetsiz çalışır)
+GitHub'a yüklenirse .github/workflows/apk.yml APK'yı otomatik üretir (Actions sekmesi > Artifacts).

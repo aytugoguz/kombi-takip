@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viessmann Kombi Takip Sistemi</title>
+<meta name="claude:search" content="Kişisel doğalgaz ve kombi takip uygulaması. Günlük sayaç endeksi girilir; uygulama dönem ortalamasını, kalan kademe kotasını, günlük izin verilen tüketimi ve tahmini faturayı gösterir. Fatura PDF'i yüklenir, kademe fiyatları faturadan hesaplanır; grafik, fatura geçmişi, kombi ayar günlüğü ve yedekleme içerir. Sayaç takip, fatura tahmin aracı.">
+<style>
+/* VOICE: sakin, net, ev aleti ekranı gibi – büyük rakamlar, az söz
+   IDEA: kombinin kendi gösterge paneli; alev turuncusu tek vurgu
+   PICTURE: ana ekranda büyük "bugün en fazla" göstergesi ve kota çubuğu
+   COLOUR/TYPE: koyu antrasit + sıcak beyaz, alev turuncusu; Manrope
+   LAYOUT: tek sütun, altta sekme çubuğu, telefonda rahat okunur */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#15181b);--card:light-dark(#ffffff,#1f2327);--ink:light-dark(#16191c,#eef0f2);--mut:light-dark(#5b636b,#9aa3ab);--line:light-dark(#e2ded7,#2e3439);--acc:#e8590c;--ok:#2f9e44;--warn:#e0a100;--bad:#d6336c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1{font-size:26px;line-height:1.15;margin:0}h2{font-size:22px;margin:0 0 12px}h3{font-size:19px;margin:18px 0 8px}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.mut{color:var(--mut)}.small{font-size:15px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,.btn{font:inherit;font-size:17px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{display:block;font-size:15px;color:var(--mut);margin:8px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#1c2024;color:#fff;padding:18px 16px 16px}
+header .wrap{padding:0 16px;display:flex;align-items:center;gap:12px}
+header svg{flex:none}
+header p{margin:2px 0 0;color:#c9cdd1;font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;flex-direction:column;gap:0;font-size:14px;min-height:64px;padding:6px 2px;color:var(--mut)}
+nav button b{font-size:22px;line-height:1}
+nav button.on{color:var(--acc);font-weight:700}
+</style>
+<header><div class="wrap">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 2 6 4 7 1-5 0-9 2-14z" fill="#e8590c"/><path d="M20 20c2 3 5 5 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="#ffd8a8"/></svg>
+<div><h1>Viessmann Kombi Takip Sistemi</h1><p>Lüleburgaz / Kırklareli · Vitodens</p></div>
+</div></header>
+
+<main class="wrap">
+<!-- BUGÜN -->
+<style>
+.entry{display:flex;gap:10px}.entry input{font-size:26px;font-weight:700;text-align:center}
+.entry button{flex:none;font-size:19px}
+.big{font-size:clamp(44px,12vw,64px);font-weight:800;line-height:1;letter-spacing:-1px}
+.hero{text-align:center;padding:22px 18px}
+.light{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.bar{height:22px;border-radius:11px;background:var(--line);overflow:hidden;position:relative;margin:10px 0 4px}
+.bar i{display:block;height:100%;border-radius:11px}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:baseline}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:700;text-align:right}
+.tip{border-left:5px solid var(--acc)}
+</style>
+<section id="v-bugun" class="view">
+ <div class="card">
+  <label for="sayac">Bugünkü sayaç endeksi (m³)</label>
+  <div class="entry"><input id="sayac" type="number" inputmode="decimal" step="0.001" placeholder="örn. 7539,50"><button class="pri" id="kaydet">Kaydet</button></div>
+  <p id="camRow" hidden style="margin:10px 0 0"><button id="kamBtn" style="width:100%">📷 Kamerayla oku</button></p>
+  <div class="row" style="margin-top:6px"><div><label for="sayacTarih">Okuma tarihi</label><input id="sayacTarih" type="date"></div></div>
+  <p id="kayitMsg" class="small mut" style="margin:8px 0 0"></p>
+ </div>
+ <div id="rapor"></div>
+</section>
+
+<!-- GRAFİK -->
+<style>.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--mut)}.leg span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+table{width:100%;border-collapse:collapse;font-size:16px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}</style>
+<section id="v-grafik" class="view" hidden>
+ <div class="card"><h2>Bu dönem günlük tüketim</h2>
+  <div class="leg"><span style="--c:var(--acc)">Günlük m³</span><span style="--c:var(--ink)">İzin verilen ortalama</span></div>
+  <div class="fig" id="fig1"><svg id="svg1"></svg></div></div>
+ <div class="card"><h2>Kümülatif ve kota</h2>
+  <div class="leg"><span style="--c:var(--acc)">Kullanılan (Sm³)</span><span style="--c:var(--bad)">Dönem limiti</span><span style="--c:var(--mut)">İdeal gidiş</span></div>
+  <div class="fig" id="fig2"><svg id="svg2"></svg></div></div>
+ <div class="card"><h2>Okumalar</h2><div class="scroll"><table id="okumaTbl"></table></div></div>
+</section>
+
+<!-- FATURALAR -->
+<section id="v-fatura" class="view" hidden>
+ <div class="card"><h2>Fatura yükle</h2>
+  <p class="small mut" style="margin-top:0">Aynı döneme ait fatura tekrar yüklenirse eskisinin yerine geçer; çift kayıt oluşmaz. Trakya Gaz e-Arşiv PDF'ini seç. Bilgiler otomatik okunur, kaydetmeden önce kontrol edersin. Yeni dönem faturadaki son okuma tarihinden başlar; kademe fiyatları bu faturadan hesaplanır.</p>
+  <div class="row"><label class="btn pri" style="color:#fff;margin:0;flex:1 1 200px">PDF seç<input id="pdfIn" type="file" accept="application/pdf" hidden></label><button id="elleFatura">Elle gir</button></div>
+  <p id="pdfMsg" class="small mut"></p>
+ </div>
+ <div class="card"><h2>Güncel fiyatlar</h2><div id="fiyatlar"></div></div>
+ <div id="faturaList"></div>
+</section>
+
+<!-- KOMBİ -->
+<style>.prog{display:grid;grid-template-columns:3em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+details{border-top:1px solid var(--line);padding:10px 0}details summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+details ul{margin:6px 0;padding-left:20px}details li{margin:4px 0}</style>
+<section id="v-kombi" class="view" hidden>
+ <div class="card"><h2>Kombi ayarları</h2>
+  <div class="grid2"><div><label for="kazan">Kazan (gidiş) suyu °C</label><input id="kazan" type="number" step="0.5"></div><div><label for="musluk">Musluk suyu °C</label><input id="musluk" type="number" step="0.5"></div></div>
+  <h3>Termostat programı (300S RF)</h3>
+  <div id="progBox"></div>
+  <label for="kombiNot">Değişiklik notu (isteğe bağlı)</label><input id="kombiNot" placeholder="örn. hava çok soğudu">
+  <p><button class="pri" id="kombiKaydet">Ayarları kaydet</button></p>
+  <p class="small mut">Bir değeri değiştirip kaydettiğinde ayar günlüğüne işlenir; uygulama değişiklikten önceki ve sonraki 7 günün tüketimini karşılaştırır.</p>
+ </div>
+ <div class="card"><h2>Ayar günlüğü</h2><div id="logBox"></div></div>
+ <div class="card"><h2>Kılavuz özeti</h2>
+  <details><summary>Termostat tuşları ve haftalık program</summary><ul>
+   <li>Tuşlar: 1 Aç/Kapa · 2 Isıtma&amp;Soğutma · 3 Haftalık Program · 4 Yukarı · 5 Aşağı · 6 Mod.</li>
+   <li>Program: Termostat açıkken "Haftalık Program"a 3 sn bas → saat/gün gelir. "Isıtma&amp;Soğutma" ile P0'a geç.</li>
+   <li>Gün seçimi: Yukarı'ya 1 kez = hafta içi (1–5), 2 kez = hafta sonu (6–7), 3 kez = her gün ayrı. Tüm günler aynıysa hemen başla.</li>
+   <li>"Haftalık Program"a bas → P0 sıcaklığı. Tekrar bas → gün seçimi, Yukarı ile P1. Saat → dakika → sıcaklık sırasıyla ayarla.</li>
+   <li>Bitince kaydetmek için "Haftalık Program"a 3 sn bas. Görmek için açıkken 1 kez bas, Yukarı/Aşağı ile gün, Mod ile P0–P6.</li>
+  </ul></details>
+  <details><summary>TPI ve öğrenme</summary><ul>
+   <li>Termostat son 40 sn'nin ortalamasını alır, evin ne kadar sürede ısındığını öğrenir; hedefi aşmadan açıp kapatır.</li>
+   <li>Öğrenme süreci termostatın yeri değişince veya pil değişince yeniden başlar (7 gün). Program değişikliği öğrenmeyi sıfırlamaz.</li>
+   <li>Yer: yerden ~150 cm, kapı/pencere, kalorifer ve güneşten uzak.</li>
+  </ul></details>
+  <details><summary>Modem ışıkları ve pil</summary><ul>
+   <li>Sabit yeşil: eşleşmiş, kombi çalışmıyor · Sabit turuncu: kombi çalışıyor · Turuncu yanıp sönme: manuel mod.</li>
+   <li>Kırmızı yanıp sönme: 22 dk sinyal yok, güvenlik için kombi kapatıldı. Sabit kırmızı: eşleşmemiş.</li>
+   <li>Ekranda "Lb": pil zayıf, 2 AAA alkalin pili birlikte değiştir. 15 günden uzun kullanılmayacaksa pilleri çıkar.</li>
+   <li>Kalibrasyon: kapalıyken Aç/Kapa 3 sn → "CAL" menüsü, −8…+8 °C (önerilen 0,0).</li>
+  </ul></details>
+  <details><summary>Vitodens kombi</summary><ul>
+   <li>Oda termostatlı çalışmada kazan suyu (gidiş) sabittir; termostat kombiyi açıp kapatır.</li>
+   <li>Sistem basıncı 1,0 bar'ın altındaysa su ekle veya servisi ara.</li>
+   <li>Ekranda alev simgesi ve "CL" yanıp sönüyorsa brülör kilitli: hata numarasını not al, iki tuşa ~4 sn basarak aç. Tekrarlarsa servis.</li>
+   <li>Sıcak su için Eco fonksiyonu (kombi tipi) ana göstergeden açılır. Kılavuz hijyen için 50 °C altını önermiyor; anlık ısıtmalı kombide su depoda beklemez.</li>
+   <li>Yıllık bakım önerilir; kirli kazan baca gazı sıcaklığını ve tüketimi artırır.</li>
+   <li>Kılavuz: oda sıcaklığını 1 °C düşürmek ısıtma giderinde %6'ya kadar tasarruf sağlar.</li>
+  </ul></details>
+ </div>
+</section>
+
+<!-- AYARLAR -->
+<section id="v-ayar" class="view" hidden>
+ <div class="card"><h2>Kademe limitleri (Kırklareli, Sm³)</h2>
+  <p class="small mut" style="margin-top:0">Kasım ve Aralık 2026 BOTAŞ'ın artırdığı değerlerle. Okuma dönemi iki aya denk gelirse limit gün sayısına göre orantılanır.</p>
+  <div class="grid2" id="limBox"></div>
+  <p><button class="pri" id="limKaydet">Limitleri kaydet</button></p>
+  <h3>İnternetten kontrol et</h3>
+  <p class="small mut" style="margin-top:0">Gemini API anahtarı girersen güncel Kırklareli limitlerini arar, bulduğunu gösterir, sen onaylarsan kaydeder. Anahtar yoksa arama sayfası açılır.</p>
+  <div class="row"><div><label for="apiKey">Gemini API anahtarı</label><input id="apiKey" type="password" autocomplete="off" placeholder="AIza..."></div><div><label for="model">Model</label><input id="model"></div></div>
+  <p class="row"><button id="limAra">Limitleri araştır</button><a class="btn" id="limGoogle" href="https://www.google.com/search?q=K%C4%B1rklareli+do%C4%9Falgaz+kademe+limiti+2026" target="_blank" rel="noopener">Google'da ara</a></p>
+  <div id="limSonuc"></div>
+ </div>
+ <div class="card"><h2>Tercihler</h2>
+  <label style="display:flex;gap:12px;align-items:center;font-size:18px;color:var(--ink)"><input type="checkbox" id="oneri" style="width:26px;height:26px"> Tasarruf önerilerini göster</label>
+  <p class="small mut">Kapalıyken uygulama sadece rakamları gösterir.</p>
+  <div class="row"><div><label for="hatir">Akşam hatırlatması</label><input id="hatir" type="time"></div><div><label for="gpay">Güvenlik payı (%)</label><input id="gpay" type="number" step="1" min="0" max="20"></div></div>
+  <p class="small mut">Hatırlatma bildirimi telefon uygulamasında (APK) çalışır. Güvenlik payı, limiti bu oran kadar düşük kabul eder.</p>
+  <p><button class="pri" id="tercihKaydet">Kaydet</button></p>
+ </div>
+ <div class="card"><h2>Yedekleme</h2>
+  <div class="row"><button id="disa">Dışa aktar</button><label class="btn" style="margin:0">Dosyadan geri yükle<input id="iceIn" type="file" accept=".json,application/json" hidden></label></div>
+  <label for="yedekTxt">Yedek metni (kopyala / yapıştır)</label><textarea id="yedekTxt" rows="4"></textarea>
+  <div class="row" style="margin-top:8px"><button id="kopyala">Metni kopyala</button><button id="yapistir">Metinden geri yükle</button></div>
+  <p id="yedekMsg" class="small mut"></p>
+ </div>
+</section>
+</main>
+
+<style>#modal[hidden]{display:none!important}#modal{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:10px}
+#modal .card{width:100%;max-width:720px;max-height:88vh;overflow:auto;margin:0}</style>
+<div id="modal" hidden><div class="card" id="modalIn"></div></div>
+
+<nav>
+ <button data-v="bugun" class="on"><b>◉</b>Bugün</button>
+ <button data-v="grafik"><b>▮</b>Grafik</button>
+ <button data-v="fatura"><b>₺</b>Faturalar</button>
+ <button data-v="kombi"><b>🔥︎</b>Kombi</button>
+ <button data-v="ayar"><b>⚙︎</b>Ayarlar</button>
+</nav>
+
+<script src="pdf.min.js" defer></script>
+<script>
+{
+const KEY='vkts_v1';
+const APK=!!window.Android;
+const DEF_LIM={1:280.18,2:268.85,3:341.29,4:183.89,5:101.62,6:38.31,7:20.39,8:18.60,9:19.02,10:39.88,11:219.35,12:348.86};
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const DEF={v:1,lim:{...DEF_LIM},oneri:false,hatir:'22:00',gpay:3,apiKey:'',model:'gemini-flash-latest',
+ lat:41.405,lon:27.356,
+ kombi:{kazan:51,musluk:47,prog:[['P0','00:00',21.5],['P1','05:30',23],['P2','06:30',24],['P3','17:30',24],['P4','23:00',21.5]]},
+ bills:[
+  {id:'b1',ilk:'2026-10-03',son:'2026-11-05',ilkE:7247,sonE:7317,m3:70,k:1.00997,isil:9465.72,kwh:777.756,k1kwh:94.27347,k1tl:150.46,k2kwh:683.48265,k2tl:1654.66,toplam:1805.11,destek:1705.89},
+  {id:'b2',ilk:'2026-11-05',son:'2026-12-04',ilkE:7317,sonE:7482,m3:165,k:1.02527,isil:9416.98,kwh:1851.476,k1kwh:1851.477,k1tl:2956.90,k2kwh:0,k2tl:0,toplam:2956.89,destek:6984.77}],
+ reads:[{d:'2026-12-08',e:7519},{d:'2026-12-09',e:7529.5}],
+ log:[{d:'2026-12-01',t:'Termostat programı son haline getirildi (P0–P4), kazan suyu 51 °C, musluk 47 °C.'}],
+ wx:{}};
+let S;
+const store={get(){try{if(window.Android&&Android.load){return Android.load()||null}return localStorage.getItem(KEY)}catch(e){return null}},
+ set(v){try{if(window.Android&&Android.save){Android.save(v)}else localStorage.setItem(KEY,v)}catch(e){}}};
+function load(){try{const r=store.get();S=r?JSON.parse(r):null}catch(e){S=null}
+ if(!S)S=JSON.parse(JSON.stringify(DEF));
+ for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]));
+ const u=new Map();for(const x of S.bills)u.set(x.son,x);S.bills=[...u.values()];}
+function save(){store.set(JSON.stringify(S))}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=1)=>(isFinite(n)?n:0).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tl=n=>f(n,0)+' TL';
+const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0')};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const trd=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const num=s=>{s=String(s).trim().replace(/\s/g,'');if(s.includes(',')&&s.includes('.')){s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')}else s=s.replace(',','.');return parseFloat(s)};
+
+/* ---------- hesap ---------- */
+function bills(){return [...S.bills].sort((a,b)=>dn(a.son)-dn(b.son))}
+function prices(){const B=bills();let p1=null,p2=null;const last=B[B.length-1];
+ for(let i=B.length-1;i>=0;i--){const b=B[i];if(p1==null&&b.k1kwh>0)p1=b.k1tl/b.k1kwh;if(p2==null&&b.k2kwh>0)p2=b.k2tl/b.k2kwh}
+ if(p1==null)p1=1.597;if(p2==null)p2=p1*1.516;
+ const kwhSm3=last?last.isil/860:10.95,k=last?last.k:1.025;
+ return{p1kwh:p1,p2kwh:p2,kwhSm3,k,p1:p1*kwhSm3*k,p2:p2*kwhSm3*k,p1s:p1*kwhSm3,p2s:p2*kwhSm3,kaynak:last}}
+function addMonth(s){const[y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m,d));return ds(t.getTime()/864e5)}
+function dim(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate()}
+function limitFor(a,b){let L=0;for(let n=dn(a)+1;n<=dn(b);n++){const t=new Date(n*864e5),y=t.getUTCFullYear(),m=t.getUTCMonth()+1;L+=(+S.lim[m])/dim(y,m)}return L}
+function allPoints(){const P=[];for(const b of bills()){P.push({d:b.ilk,e:b.ilkE,src:'f'});P.push({d:b.son,e:b.sonE,src:'f'})}
+ for(const r of S.reads)P.push({d:r.d,e:r.e,src:'o'});
+ const m=new Map();for(const p of P.sort((a,b)=>dn(a.d)-dn(b.d)))if(!m.has(p.d)||p.src==='o')m.set(p.d,p);return[...m.values()].sort((a,b)=>dn(a.d)-dn(b.d))}
+function daily(){const P=allPoints(),out={};for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dd=dn(b.d)-dn(a.d);if(dd<=0)continue;const v=(b.e-a.e)/dd;for(let n=dn(a.d)+1;n<=dn(b.d);n++)out[ds(n)]=v}return out}
+function period(){const B=bills(),last=B[B.length-1];const start=last?last.son:today(),startE=last?last.sonE:0;
+ const end=addMonth(start),days=dn(end)-dn(start);
+ const lim=limitFor(start,end)*(1-(+S.gpay||0)/100),limHam=limitFor(start,end);
+ const R=S.reads.filter(r=>dn(r.d)>dn(start)).sort((a,b)=>dn(a.d)-dn(b.d));
+ const lr=R[R.length-1];const pr=prices();
+ const o={start,startE,end,days,lim,limHam,R,pr,has:!!lr};
+ if(!lr)return o;
+ o.lastE=lr.e;o.lastD=lr.d;o.used=lr.e-startE;o.el=Math.max(1,dn(lr.d)-dn(start));o.avg=o.used/o.el;o.rem=days-o.el;
+ o.usedS=o.used*pr.k;o.proj=o.avg*days;o.projS=o.proj*pr.k;o.pct=o.projS/lim;
+ o.kalanS=lim-o.usedS;o.izin=o.rem>0?o.kalanS/pr.k/o.rem:0;
+ o.asildi=o.usedS>o.limHam;
+ o.tutar=o.used*(o.asildi?pr.p2:pr.p1);o.projTL=o.proj*(o.projS>o.limHam?pr.p2:pr.p1);o.projTL1=o.proj*pr.p1;
+ const P=allPoints().filter(p=>dn(p.d)<=dn(lr.d)-5);const ref=P.filter(p=>dn(p.d)>=dn(lr.d)-9).pop()||null;
+ if(ref&&dn(lr.d)-dn(ref.d)<o.el){o.avg7=(lr.e-ref.e)/(dn(lr.d)-dn(ref.d));o.avg7g=dn(lr.d)-dn(ref.d)}
+ o.idealG=lim/pr.k/days;
+ return o}
+function hdd(t){return Math.max(0,18-t)}
+function coef(){const D=daily();let m=0,h=0;const keys=Object.keys(D).sort().slice(-30);for(const d of keys){if(S.wx[d]==null)continue;m+=D[d];h+=hdd(S.wx[d])}return h>20?m/h:null}
+
+/* ---------- bugün ---------- */
+function renderBugun(){const o=period(),pr=o.pr;let h='';
+ if(!o.has){h=`<div class="card"><h2>Yeni dönem başladı</h2><p>Dönem ${trd(o.start)} tarihinde ${f(o.startE,2)} endeksiyle başladı. İlk sayaç okumasını gir.</p><p class="mut">Dönem limiti: <span class="num">${f(o.lim,1)} Sm³</span> · Günlük ideal: <span class="num">${f(o.lim/pr.k/o.days,1)} m³</span></p></div>`;$('rapor').innerHTML=h;return}
+ let col,dur;
+ if(o.asildi){col='var(--bad)';dur='Limit aşıldı: dönemin tamamı Kademe-2 fiyatından yazılacak.'}
+ else if(o.rem<=0){col='var(--mut)';dur='Dönem süresi doldu, yeni faturayı yükle.'}
+ else if(o.pct<0.9){col='var(--ok)';dur='Güvendesin. Bu hızla limitin altında kalıyorsun.'}
+ else if(o.pct<=1){col='var(--warn)';dur='Sınıra yakınsın. Günlük izni aşmamaya dikkat et.'}
+ else{col='var(--bad)';dur='Bu hızla limit aşılacak. Günlük izne inmen gerekiyor.'}
+ const pu=Math.min(100,o.usedS/o.limHam*100),pp=Math.min(100,o.projS/o.limHam*100);
+ h+=`<div class="card hero"><div class="mut">Bugünden itibaren günde en fazla</div>
+ <div class="big num" style="color:${o.rem>0&&!o.asildi?col:'var(--mut)'}">${o.rem>0&&!o.asildi?f(Math.max(0,o.izin),1):'–'}<span style="font-size:.4em"> m³</span></div>
+ <p style="margin:10px 0 0;font-weight:700"><span class="light" style="background:${col}"></span>${dur}</p></div>`;
+ h+=`<div class="card"><dl class="kv">
+ <dt>Son okuma</dt><dd class="num">${f(o.lastE,2)} · ${trd(o.lastD)}</dd>
+ <dt>Dönem</dt><dd class="num">${o.el}. gün / ${o.days}</dd>
+ <dt>Kullanılan</dt><dd class="num">${f(o.used,1)} m³ (${f(o.usedS,1)} Sm³)</dd>
+ <dt>Dönem ortalaması</dt><dd class="num">${f(o.avg,2)} m³/gün</dd>
+ ${o.avg7!=null?`<dt>Son ${o.avg7g} gün ortalaması</dt><dd class="num">${f(o.avg7,2)} m³/gün</dd>`:''}
+ <dt>Şu ana kadar fatura</dt><dd class="num">${tl(o.tutar)}</dd>
+ <dt>Dönem sonu tahmini</dt><dd class="num">${f(o.proj,0)} m³ → ${tl(o.projTL)}</dd>
+ <dt>Kalan kota</dt><dd class="num">${f(Math.max(0,o.kalanS),1)} Sm³ · ${o.rem} gün</dd></dl>
+ <div class="bar" aria-label="Kota kullanımı"><i style="width:${pu}%;background:${col}"></i><em style="left:calc(${pp}% - 1px)" title="Dönem sonu tahmini"></em></div>
+ <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/o.limHam*100,0)} · limit ${f(o.limHam,1)} Sm³ (${trd(o.start)} → ${trd(o.end)})</div>
+ ${o.projS>o.limHam&&!o.asildi?`<p class="small" style="color:var(--bad);margin-bottom:0">Limit aşılırsa tahmini fatura ${tl(o.projTL)}; altında kalırsan ${tl(o.projTL1)}. Fark: ${tl(o.projTL-o.projTL1)}.</p>`:''}</div>`;
+ const c=coef(),t0=S.wx[today()],t1=S.wx[ds(dn(today())+1)];
+ if(t0!=null||t1!=null){h+=`<div class="card"><h3 style="margin-top:0">Hava (Lüleburgaz)</h3><dl class="kv">
+ ${t0!=null?`<dt>Bugün ortalama</dt><dd class="num">${f(t0,1)} °C</dd>`:''}
+ ${t1!=null?`<dt>Yarın ortalama</dt><dd class="num">${f(t1,1)} °C</dd>`:''}
+ ${c&&t1!=null?`<dt>Yarın beklenen</dt><dd class="num">~${f(c*hdd(t1),1)} m³</dd>`:''}</dl>
+ ${c?`<p class="small mut" style="margin-bottom:0">Evin son 30 günde derece-gün başına ${f(c,2)} m³ harcıyor (18 °C tabanı).</p>`:''}</div>`}
+ if(S.oneri&&o.rem>0){const k=S.kombi;let t=[];
+  if(o.asildi)t.push('Bu dönem limit zaten aşıldı; tasarruf artık faturayı Kademe-2 fiyatı üzerinden azaltır.');
+  else if(o.pct>1){t.push(`Kazan suyunu ${k.kazan} °C'den ${k.kazan-2} °C'ye düşürmeyi dene.`);t.push('Gündüz programını (P2/P3) 0,5 °C düşürmek yaklaşık %3 tasarruf sağlar.');t.push(`Hedef: kalan ${o.rem} günde günde en fazla ${f(o.izin,1)} m³.`)}
+  else if(o.pct>=0.9){t.push(`Kazan suyunu 1 °C düşürmeyi dene (şu an ${k.kazan} °C).`);t.push('Soğuk günlerde fazladan harcarsan ılık günlerde telafi et.')}
+  else t.push(`Payın var. İstersen kazan suyunu ${k.kazan+1} °C'ye çıkarabilirsin; tahmin limitin %${f(o.pct*100,0)}'inde.`);
+  h+=`<div class="card tip"><h3 style="margin-top:0">Öneri</h3><ul style="margin:0;padding-left:20px">${t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
+ $('rapor').innerHTML=h}
+
+/* ---------- grafik ---------- */
+function svgBars(svg){const o=period(),D=daily(),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const days=[];for(let n=dn(o.start)+1;n<=dn(o.end);n++)days.push(ds(n));
+ const vals=days.map(d=>D[d]!=null&&dn(d)<=dn(o.lastD||o.start)?D[d]:null);
+ const ideal=o.lim/o.pr.k/o.days,max=Math.max(ideal*1.3,...vals.filter(v=>v!=null));
+ const pl=34,pb=26,pt=10,cw=(W-pl-6)/days.length,y=v=>pt+(H-pt-pb)*(1-v/max);let s='';
+ for(let g=0;g<=max;g+=Math.max(1,Math.round(max/5))){s+=`<line x1="${pl}" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(g)+5}" text-anchor="end" font-size="13" fill="var(--mut)">${g}</text>`}
+ days.forEach((d,i)=>{const v=vals[i],x=pl+i*cw;if(v!=null)s+=`<rect x="${x+1}" y="${y(v)}" width="${Math.max(1,cw-2)}" height="${H-pb-y(v)}" rx="2" fill="${v>ideal?'var(--acc)':'#f08c4a'}"/>`;
+  if(i%(W<520?7:5)===0)s+=`<text x="${x+cw/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--mut)">${d.slice(8)}.${d.slice(5,7)}</text>`});
+ s+=`<line x1="${pl}" x2="${W}" y1="${y(ideal)}" y2="${y(ideal)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`;
+ svg.innerHTML=s}
+function svgCum(svg){const o=period(),D=daily(),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const days=[];for(let n=dn(o.start)+1;n<=dn(o.end);n++)days.push(ds(n));
+ const max=o.limHam*1.1,pl=40,pb=26,pt=10,cw=(W-pl-6)/days.length,X=i=>pl+(i+1)*cw,Y=v=>pt+(H-pt-pb)*(1-v/max);
+ let s='',c=0,pts=[`${pl},${Y(0)}`];
+ for(let g=0;g<=max;g+=Math.max(50,Math.round(max/5/50)*50))s+=`<line x1="${pl}" x2="${W}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(g)+5}" text-anchor="end" font-size="13" fill="var(--mut)">${g}</text>`;
+ days.forEach((d,i)=>{if(o.lastD&&dn(d)<=dn(o.lastD)&&D[d]!=null){c+=D[d]*o.pr.k;pts.push(`${X(i)},${Y(c)}`)}});
+ s+=`<line x1="${pl}" x2="${W}" y1="${Y(o.limHam)}" y2="${Y(o.limHam)}" stroke="var(--bad)" stroke-width="2"/>`;
+ s+=`<line x1="${pl}" y1="${Y(0)}" x2="${X(days.length-1)}" y2="${Y(o.lim)}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="6 4"/>`;
+ s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+ days.forEach((d,i)=>{if(i%(W<520?7:5)===0)s+=`<text x="${X(i)-cw/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--mut)">${d.slice(8)}.${d.slice(5,7)}</text>`});
+ svg.innerHTML=s}
+function renderGrafik(){svgBars($('svg1'));svgCum($('svg2'));
+ const P=allPoints().reverse();let h='<thead><tr><th>Tarih</th><th>Endeks</th><th>m³/gün</th><th>Hava</th><th></th></tr></thead><tbody>';
+ P.forEach((p,i)=>{const q=P[i+1];const v=q?(p.e-q.e)/Math.max(1,dn(p.d)-dn(q.d)):null;
+  h+=`<tr><td class="num">${trd(p.d)}${p.src==='f'?' <span class="mut small">fatura</span>':''}</td><td class="num">${f(p.e,2)}</td><td class="num">${v!=null?f(v,2):''}</td><td class="num">${S.wx[p.d]!=null?f(S.wx[p.d],1)+'°':''}</td><td>${p.src==='o'?`<button class="small" data-sil="${p.d}" style="min-height:36px;padding:4px 10px">Sil</button>`:''}</td></tr>`});
+ $('okumaTbl').innerHTML=h+'</tbody>'}
+
+/* ---------- faturalar ---------- */
+function renderFatura(){const pr=prices();
+ $('fiyatlar').innerHTML=`<dl class="kv"><dt>Kademe-1 / sayaç m³</dt><dd class="num">${f(pr.p1,2)} TL</dd><dt>Kademe-2 / sayaç m³</dt><dd class="num">${f(pr.p2,2)} TL</dd>
+ <dt>Kademe-1 / Sm³</dt><dd class="num">${f(pr.p1s,2)} TL</dd><dt>Kademe-2 / Sm³</dt><dd class="num">${f(pr.p2s,2)} TL</dd>
+ <dt>Düzeltme katsayısı</dt><dd class="num">${f(pr.k,5)}</dd><dt>1 Sm³ enerji</dt><dd class="num">${f(pr.kwhSm3,3)} kWh</dd></dl>
+ <p class="small mut" style="margin-bottom:0">KDV dahil. ${pr.kaynak?trd(pr.kaynak.son)+' faturasından':''} hesaplandı; yeni fatura yüklenince güncellenir.</p>`;
+ const B=bills().reverse();
+ $('faturaList').innerHTML=B.map(b=>{const g=Math.max(1,dn(b.son)-dn(b.ilk)),sm=b.m3*b.k,k2=b.k2kwh>0;
+  return`<div class="card"><h3 style="margin-top:0">${trd(b.ilk)} → ${trd(b.son)} <span class="small" style="color:${k2?'var(--bad)':'var(--ok)'}">${k2?'Kademe-2 var':'Kademe-1'}</span></h3><dl class="kv">
+  <dt>Tüketim</dt><dd class="num">${f(b.m3,0)} m³ · ${f(sm,1)} Sm³</dd><dt>Günlük ortalama</dt><dd class="num">${f(b.m3/g,2)} m³ (${g} gün)</dd>
+  <dt>Fatura</dt><dd class="num">${f(b.toplam,2)} TL</dd><dt>Sayaç m³ başına</dt><dd class="num">${f(b.toplam/b.m3,2)} TL</dd>
+  ${k2?`<dt>Kademe-1 / Kademe-2</dt><dd class="num">${f(b.k1tl,0)} / ${f(b.k2tl,0)} TL</dd>`:''}
+  ${b.destek?`<dt>Devlet desteği</dt><dd class="num">${f(b.destek,2)} TL</dd>`:''}</dl>
+  <p class="row" style="margin-bottom:0"><button data-fd="${b.id}">Düzenle</button><button data-fs="${b.id}">Sil</button></p></div>`}).join('')}
+const FF=[['ilk','İlk okuma tarihi','date'],['son','Son okuma tarihi','date'],['ilkE','İlk endeks'],['sonE','Son endeks'],['m3','Endeks farkı (m³)'],['k','Düzeltme katsayısı'],['isil','Isıl değer (faturadaki)'],['kwh','Tüketim kWh'],['k1kwh','Kademe-1 kWh'],['k1tl','Kademe-1 TL'],['k2kwh','Kademe-2 kWh'],['k2tl','Kademe-2 TL'],['toplam','Fatura toplamı TL'],['destek','Devlet desteği TL']];
+function faturaForm(b,msg){const isNew=!b||!b.id;b=b||{};
+ modal(`<h2>${isNew?'Yeni fatura':'Faturayı düzenle'}</h2>${msg?`<p class="small mut">${esc(msg)}</p>`:''}<div class="grid2">${FF.map(([k,l,t])=>`<div><label for="ff_${k}">${l}</label><input id="ff_${k}" type="${t||'text'}" inputmode="${t?'':'decimal'}" value="${b[k]!=null?esc(t?b[k]:String(b[k]).replace('.',',')):''}"></div>`).join('')}</div>
+ <p class="row"><button class="pri" id="ffOk">Kaydet</button><button id="mKapat">Vazgeç</button></p>`);
+ $('ffOk').onclick=()=>{const n={id:b.id||('b'+Date.now())};for(const[k,,t]of FF){const v=$('ff_'+k).value;n[k]=t?v:(v===''?0:num(v))}
+  if(!n.son||!n.ilk||!n.sonE){$('ffOk').textContent='Tarih ve endeks gerekli';return}
+  if(!n.m3)n.m3=n.sonE-n.ilkE;if(!n.k)n.k=1.025;if(!n.isil)n.isil=9417;
+  S.bills=S.bills.filter(x=>x.id!==n.id&&x.son!==n.son);S.bills.push(n);save();closeModal();renderAll()}}
+function parseBill(t){t=t.replace(/\s+/g,' ');const g=(re)=>{const m=t.match(re);return m?m:null};const b={};let m;
+ if(m=g(/Son Okuma Tarih\S*\s*(\d{2})\.(\d{2})\.(\d{4})/i))b.son=`${m[3]}-${m[2]}-${m[1]}`;
+ if(m=g(/lk Okuma Tarih\S*\s*(\d{2})\.(\d{2})\.(\d{4})/i))b.ilk=`${m[3]}-${m[2]}-${m[1]}`;
+ if(m=g(/Mekanik\s*Son\s*Endeks\s*([\d.,]+)/i))b.sonE=num(m[1]);
+ if(m=g(/Mekanik\s*\S?lk\s*Endeks\s*([\d.,]+)/i))b.ilkE=num(m[1]);
+ if(m=g(/Mekanik\s*Endeks\s*Fark\S*\s*([\d.,]+)/i))b.m3=num(m[1]);
+ if(m=g(/D\S?zeltme\s*Katsay\S*\s*([\d.,]+)/i))b.k=num(m[1]);
+ if(m=g(/Is\S?l\s*De\S?er\s*\(KWh\/M3\)\s*([\d.,]+)/i))b.isil=num(m[1]);
+ if(m=g(/T\S?ketim\s*\(KWh\)\s*([\d.,]+)/i))b.kwh=num(m[1]);
+ if(m=g(/Kademe-1\s*t\S*ketimi\s*([\d.,]+)\s*kWh\s*([\d.,]+)\s*TL/i)){b.k1kwh=num(m[1]);b.k1tl=num(m[2])}
+ if(m=g(/Kademe-2\s*t\S*ketimi\s*([\d.,]+)\s*kWh\s*([\d.,]+)\s*TL/i)){b.k2kwh=num(m[1]);b.k2tl=num(m[2])}
+ if(m=g(/Fatura\s*Toplam\S*\s*([\d.,]+)/i))b.toplam=num(m[1]);
+ if(m=g(/([\d.,]+)\s*TL\s*'?\s*l\S*k\s*devlet/i))b.destek=num(m[1]);
+ const bad=(tl,kw)=>!(tl/kw>0.8&&tl/kw<4);
+ if(b.toplam){if(b.k1kwh>0&&bad(b.k1tl,b.k1kwh))b.k1tl=+(b.toplam-(b.k2tl&&!bad(b.k2tl,b.k2kwh)?b.k2tl:0)).toFixed(2);
+  if(b.k2kwh>0&&bad(b.k2tl,b.k2kwh))b.k2tl=+(b.toplam-b.k1tl).toFixed(2);if(!b.k2kwh){b.k2kwh=0;b.k2tl=0}}
+ return b}
+async function readPdf(file){$('pdfMsg').textContent='Okunuyor…';
+ try{const lib=window.pdfjsLib;if(!lib)throw new Error('PDF okuyucu yüklenemedi (internet gerekli olabilir).');
+  lib.GlobalWorkerOptions.workerSrc=APK?'pdf.worker.min.js':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;let t='';
+  for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+' '}
+  const b=parseBill(t),eks=FF.filter(([k])=>b[k]==null&&!['destek','k2kwh','k2tl'].includes(k)).map(x=>x[1]);
+  $('pdfMsg').textContent='';faturaForm(b,eks.length?'Okunamayan alanlar: '+eks.join(', ')+'. Faturadan bakıp doldur.':'Fatura okundu. Kontrol edip kaydet.')}
+ catch(e){$('pdfMsg').textContent='Okunamadı: '+e.message+' "Elle gir" ile girebilirsin.'}}
+
+/* ---------- kombi ---------- */
+function renderKombi(){const k=S.kombi;$('kazan').value=k.kazan;$('musluk').value=k.musluk;
+ $('progBox').innerHTML=k.prog.map((p,i)=>`<div class="prog"><b>${esc(p[0])}</b><input id="pt${i}" type="time" value="${esc(p[1])}" aria-label="${esc(p[0])} saati"><input id="pd${i}" type="number" step="0.5" value="${p[2]}" aria-label="${esc(p[0])} derece"></div>`).join('');
+ const D=daily(),avg=(a,b)=>{let s=0,n=0;for(let x=a;x<=b;x++){const v=D[ds(x)];if(v!=null){s+=v;n++}}return n>=3?s/n:null};
+ $('logBox').innerHTML=S.log.length?[...S.log].reverse().map(l=>{const x=dn(l.d),o=avg(x-7,x-1),s=avg(x+1,x+7);
+  return`<div style="border-bottom:1px solid var(--line);padding:10px 0"><b class="num">${trd(l.d)}</b> — ${esc(l.t)}${o!=null&&s!=null?`<div class="small mut">Önceki 7 gün ${f(o,2)} m³/gün → sonraki 7 gün ${f(s,2)} m³/gün (${s>o?'+':''}${f((s/o-1)*100,0)}%). Hava farkını da göz önünde tut.</div>`:'<div class="small mut">Karşılaştırma için en az 3 günlük veri gerekiyor.</div>'}</div>`}).join(''):'<p class="mut">Henüz kayıt yok.</p>'}
+
+/* ---------- ayarlar ---------- */
+function renderAyar(){$('limBox').innerHTML=AY.map((a,i)=>`<div><label for="lim${i+1}">${a}</label><input id="lim${i+1}" inputmode="decimal" value="${String(S.lim[i+1]).replace('.',',')}"></div>`).join('');
+ $('apiKey').value=S.apiKey||'';$('model').value=S.model;$('oneri').checked=!!S.oneri;$('hatir').value=S.hatir;$('gpay').value=S.gpay}
+async function limAra(){const key=$('apiKey').value.trim(),model=$('model').value.trim()||'gemini-flash-latest';S.apiKey=key;S.model=model;save();
+ if(!key){$('limSonuc').innerHTML='<p class="small">Anahtar girilmedi. "Google\'da ara" ile bakıp rakamları yukarıya elle girebilirsin.</p>';return}
+ $('limSonuc').innerHTML='<p class="small mut">Araştırılıyor…</p>';
+ const q=`Türkiye'de konut doğalgaz kademeli tarifesinde KIRKLARELİ ili için BOTAŞ'ın açıkladığı en güncel aylık tüketim limitlerini (Sm³) internetten araştır. Son değişiklikleri (örneğin Kasım-Aralık 2026 artışı) dikkate al. Sadece şu JSON'u döndür: {"1":ocak,"2":şubat,...,"12":aralık,"kaynak":"kısa kaynak ve tarih"}. Bilmediğin ay için null yaz.`;
+ try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:q}]}],tools:[{google_search:{}}]})});
+  const j=await r.json();if(j.error)throw new Error(j.error.message);
+  const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('Yanıt anlaşılamadı');
+  const o=JSON.parse(m[0]);let rows='',yeni={};
+  for(let i=1;i<=12;i++){const v=o[i]!=null?num(o[i]):null;if(v)yeni[i]=v;rows+=`<tr><td>${AY[i-1]}</td><td class="num">${f(S.lim[i],2)}</td><td class="num" style="${v&&Math.abs(v-S.lim[i])>0.01?'color:var(--acc);font-weight:700':''}">${v?f(v,2):'–'}</td></tr>`}
+  $('limSonuc').innerHTML=`<p class="small">Kaynak: ${esc(o.kaynak||'belirtilmedi')}</p><div class="scroll"><table><thead><tr><th>Ay</th><th>Şu an</th><th>Bulunan</th></tr></thead><tbody>${rows}</tbody></table></div><p class="row"><button class="pri" id="limOnay">Bulunanları kaydet</button></p><p class="small mut">Yapay zekâ yanılabilir; farklı çıkan rakamları bir haber sitesinden teyit et.</p>`;
+  $('limOnay').onclick=()=>{Object.assign(S.lim,yeni);save();renderAll();$('limSonuc').innerHTML='<p class="small">Kaydedildi.</p>'}}
+ catch(e){$('limSonuc').innerHTML=`<p class="small">Araştırılamadı: ${esc(e.message)}. "Google'da ara" ile bakabilirsin.</p>`}}
+function exportTxt(){return JSON.stringify(S)}
+function importTxt(t){try{const o=JSON.parse(t);if(!o.bills||!o.reads)throw 0;S=o;load2();save();renderAll();$('yedekMsg').textContent='Geri yüklendi.'}catch(e){$('yedekMsg').textContent='Geçersiz yedek.'}}
+function load2(){for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]))}
+
+/* ---------- hava ---------- */
+async function hava(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&daily=temperature_2m_mean&past_days=92&forecast_days=3&timezone=Europe%2FIstanbul`);
+ const j=await r.json();j.daily.time.forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(v!=null)S.wx[d]=v});save();renderBugun()}catch(e){}}
+
+
+/* ---------- OCR ---------- */
+let ocrW=null;
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('yüklenemedi: '+src));document.head.appendChild(e)})}
+async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadScript('tess/tesseract.min.js');
+ ocrW=await Tesseract.createWorker('eng',1,{workerPath:'tess/worker.min.js',corePath:'tess/',langPath:'tess/',gzip:true});
+ await ocrW.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});return ocrW}
+function prep(src){const H=200,sc=H/src.height,W=Math.round(src.width*sc);
+ const a=document.createElement('canvas');a.width=W;a.height=H;const x=a.getContext('2d');x.drawImage(src,0,0,W,H);
+ const p=x.getImageData(0,0,W,H).data,n=W*H,m=new Uint8Array(n),hist=new Array(256).fill(0);
+ for(let i=0;i<n;i++){const v=Math.min(p[i*4],p[i*4+1],p[i*4+2]);m[i]=v;hist[v]++}
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,T=128;
+ for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,bb=wB*wF*(mB-mF)**2;if(bb>best){best=bb;T=t}}
+ const dk=i=>m[i]<=T;
+ const run=(arr)=>{let bs=0,bl=0,cs=-1;for(let i=0;i<=arr.length;i++){if(i<arr.length&&arr[i]){if(cs<0)cs=i}else if(cs>=0){if(i-cs>bl){bl=i-cs;bs=cs}cs=-1}}return[bs,bs+bl]};
+ const rf=[];for(let y=0;y<H;y++){let c=0;for(let x2=0;x2<W;x2++)if(dk(y*W+x2))c++;rf.push(c/W>0.45)}
+ let[y0,y1]=run(rf);if(y1-y0<H*0.15){y0=0;y1=H}
+ const cf=[];for(let x2=0;x2<W;x2++){let c=0;for(let y=y0;y<y1;y++)if(dk(y*W+x2))c++;cf.push(c/(y1-y0)>0.5)}
+ let x0=cf.indexOf(true),x1=cf.lastIndexOf(true)+1;if(x0<0||x1-x0<W*0.3){x0=0;x1=W}
+ const w=x1-x0,h=y1-y0,t=new Uint8Array(w*h),I=new Float64Array((w+1)*(h+1));
+ for(let y=0;y<h;y++){let rs=0;for(let x2=0;x2<w;x2++){rs+=m[(y+y0)*W+x2+x0];I[(y+1)*(w+1)+x2+1]=I[y*(w+1)+x2+1]+rs}}
+ const R=25;for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++){const ya=Math.max(0,y-R),yb=Math.min(h,y+R+1),xa=Math.max(0,x2-R),xb=Math.min(w,x2+R+1);
+  const mean=(I[yb*(w+1)+xb]-I[ya*(w+1)+xb]-I[yb*(w+1)+xa]+I[ya*(w+1)+xa])/((yb-ya)*(xb-xa));t[y*w+x2]=m[(y+y0)*W+x2+x0]>mean+12?1:0}
+ const lab=new Int32Array(w*h),keep=[0];let L=0;const st=[];
+ for(let i=0;i<w*h;i++){if(!t[i]||lab[i])continue;L++;let miny=1e9,maxy=-1,minx=1e9,maxx=-1,cnt=0;st.push(i);lab[i]=L;
+  while(st.length){const j=st.pop(),yy=(j/w)|0,xx=j%w;cnt++;if(yy<miny)miny=yy;if(yy>maxy)maxy=yy;if(xx<minx)minx=xx;if(xx>maxx)maxx=xx;
+   for(const k of[j-1,j+1,j-w,j+w]){if(k<0||k>=w*h)continue;if((k===j-1&&xx===0)||(k===j+1&&xx===w-1))continue;if(t[k]&&!lab[k]){lab[k]=L;st.push(k)}}}
+  const ch=maxy-miny+1,cw=maxx-minx+1;keep[L]=ch>=h*0.4&&cw<w*0.15&&!(miny===0&&ch<h*0.6)&&!(maxy===h-1&&ch<h*0.6)&&cnt>8}
+ const P=30,o=document.createElement('canvas');o.width=w+2*P;o.height=h+2*P;const y2=o.getContext('2d');y2.fillStyle='#fff';y2.fillRect(0,0,o.width,o.height);
+ const od=y2.getImageData(P,P,w,h),q=od.data;for(let i=0;i<w*h;i++){const v=lab[i]&&keep[lab[i]]?0:255;q[i*4]=q[i*4+1]=q[i*4+2]=v;q[i*4+3]=255}
+ y2.putImageData(od,P,P);return o}
+function yorumla(dg,last){if(dg.length<7)return null;if(dg.length===7)dg='0'+dg;
+ const c=new Set(),n=dg.length;if(n>12)dg=dg.slice(0,12);
+ const rec=(i,acc)=>{if(acc.length===8){c.add(+(acc.slice(0,5)+'.'+acc.slice(5)));return}if(i>=dg.length||dg.length-i<8-acc.length)return;rec(i+1,acc+dg[i]);rec(i+1,acc)};rec(0,'');
+ const C=[...c];if(last==null)return +(dg.slice(0,5)+'.'+dg.slice(5,8));
+ const o=period(),gun=Math.max(1,dn(today())-dn(allPoints().pop().d)),E=last+(o.avg||9)*gun;
+ const ok=C.filter(v=>v>=last-0.01&&v<=last+150);return(ok.length?ok:C).sort((a,b)=>Math.abs(a-E)-Math.abs(b-E))[0]}
+async function ocrCanvas(cv){const out=$('ocrOut');out.innerHTML='<p class="small mut">Okunuyor… (ilk seferde birkaç saniye sürer)</p>';
+ try{const pc=prep(cv);const w=await ocrWorker();const r=await w.recognize(pc);const dg=(r.data.text||'').replace(/\D/g,'');
+  const last=allPoints().pop(),v=yorumla(dg,last?last.e:null);
+  out.innerHTML=`<img src="${pc.toDataURL()}" alt="" style="width:100%;border:1px solid var(--line);border-radius:8px"><p class="small mut">Okunan rakamlar: ${esc(dg||'yok')}</p>
+  <label for="ocrVal">Endeks (kontrol et, gerekirse düzelt)</label><input id="ocrVal" inputmode="decimal" value="${v!=null?String(v).replace('.',','):''}">
+  ${v!=null&&last&&(v<last.e||v>last.e+60)?`<p class="small" style="color:var(--bad)">Son okumaya (${f(last.e,2)}) göre olağan dışı. Rakamları kontrol et.</p>`:''}
+  <p class="row"><button class="pri" id="ocrKullan">Bu değeri kullan</button></p>`;
+  $('ocrKullan').onclick=()=>{const x=num($('ocrVal').value);if(isFinite(x)){$('sayac').value=x;closeModal();$('sayac').focus()}};return v}
+ catch(e){out.innerHTML=`<p class="small">Okunamadı: ${esc(e.message||e)}. Endeksi elle girebilirsin.</p>`}}
+window.__ocrTest=async(img)=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);modal('<div id="ocrOut"></div>');return ocrCanvas(c)};
+async function kamera(){modal(`<h2>Sayacı okut</h2><p class="small mut" style="margin-top:0">Siyah ve kırmızı rakam şeridini turuncu çerçevenin içine al, telefonu düz tut, sonra çek.</p>
+ <div style="position:relative;background:#000;border-radius:12px;overflow:hidden"><video id="vid" playsinline autoplay muted style="width:100%;display:block"></video><div style="position:absolute;left:6%;right:6%;top:44%;height:12%;border:3px solid #e8590c;border-radius:8px;box-shadow:0 0 0 999px #0008"></div></div>
+ <p class="row"><button class="pri" id="cek">Çek ve oku</button><button id="mKapat">Kapat</button></p><div id="ocrOut"></div>`);
+ try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});$('vid').srcObject=camStream}
+ catch(e){$('ocrOut').innerHTML=`<p class="small">Kamera açılamadı. Uygulamaya kamera izni verdiğinden emin ol, sonra tekrar dene.</p>`;return}
+ $('cek').onclick=()=>{const v=$('vid'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const c=document.createElement('canvas');const sx=vw*.06,sw=vw*.88,sy=vh*.44,sh=vh*.12;c.width=sw;c.height=sh;c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,sw,sh);ocrCanvas(c)}}
+
+/* ---------- genel ---------- */
+function modal(h){$('modalIn').innerHTML=h;$('modal').hidden=false;const k=$('mKapat');if(k)k.onclick=closeModal}
+let camStream=null;
+function closeModal(){$('modal').hidden=true;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+window.geri=()=>{if(!$('modal').hidden){closeModal();return true}if(cur!=='bugun'){show('bugun');return true}return false};
+let cur='bugun';
+function show(v){cur=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(v==='grafik')renderGrafik()}
+function renderAll(){renderBugun();renderFatura();renderKombi();renderAyar();if(cur==='grafik')renderGrafik()}
+
+load();
+$('sayacTarih').value=today();
+if(APK){$('camRow').hidden=false;$('kamBtn').onclick=kamera}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('kaydet').onclick=()=>{const v=num($('sayac').value),d=$('sayacTarih').value||today();const o=period();
+ if(!isFinite(v)){$('kayitMsg').textContent='Geçerli bir endeks yaz.';return}
+ const prev=allPoints().filter(p=>dn(p.d)<dn(d)).pop();
+ if(prev&&v<prev.e){$('kayitMsg').textContent=`Endeks bir önceki okumadan (${f(prev.e,2)}) küçük olamaz.`;return}
+ S.reads=S.reads.filter(r=>r.d!==d);S.reads.push({d,e:v});save();$('sayac').value='';
+ const g=prev?(v-prev.e)/Math.max(1,dn(d)-dn(prev.d)):null;
+ $('kayitMsg').textContent=`${trd(d)} kaydedildi.`+(g!=null?` Son okumadan beri günde ${f(g,2)} m³.`:'');renderAll()};
+$('sayac').addEventListener('keydown',e=>{if(e.key==='Enter')$('kaydet').click()});
+$('okumaTbl').onclick=e=>{const d=e.target.dataset.sil;if(!d)return;modal(`<h2>Okumayı sil</h2><p>${trd(d)} okuması silinsin mi?</p><p class="row"><button class="pri" id="evet">Sil</button><button id="mKapat">Vazgeç</button></p>`);$('evet').onclick=()=>{S.reads=S.reads.filter(r=>r.d!==d);save();closeModal();renderAll();renderGrafik()}};
+$('pdfIn').onchange=e=>{const fl=e.target.files[0];if(fl)readPdf(fl);e.target.value=''};
+$('elleFatura').onclick=()=>faturaForm(null);
+$('faturaList').onclick=e=>{const id=e.target.dataset.fd||e.target.dataset.fs;if(!id)return;const b=S.bills.find(x=>x.id===id);
+ if(e.target.dataset.fd)faturaForm(b);else{modal(`<h2>Faturayı sil</h2><p>${trd(b.ilk)} → ${trd(b.son)} faturası silinsin mi?</p><p class="row"><button class="pri" id="evet">Sil</button><button id="mKapat">Vazgeç</button></p>`);$('evet').onclick=()=>{S.bills=S.bills.filter(x=>x.id!==id);save();closeModal();renderAll()}}};
+$('kombiKaydet').onclick=()=>{const k=S.kombi,ch=[];const kz=num($('kazan').value),ms=num($('musluk').value);
+ if(kz!==k.kazan)ch.push(`Kazan suyu ${k.kazan} → ${kz} °C`);if(ms!==k.musluk)ch.push(`Musluk suyu ${k.musluk} → ${ms} °C`);
+ k.prog.forEach((p,i)=>{const t=$('pt'+i).value,dd=num($('pd'+i).value);if(t!==p[1]||dd!==p[2])ch.push(`${p[0]} ${p[1]}/${p[2]}° → ${t}/${dd}°`);p[1]=t;p[2]=dd});
+ k.kazan=kz;k.musluk=ms;const n=$('kombiNot').value.trim();
+ if(ch.length||n)S.log.push({d:today(),t:ch.join(', ')+(n?(ch.length?' · ':'')+n:'')});$('kombiNot').value='';save();renderAll()};
+$('limKaydet').onclick=()=>{for(let i=1;i<=12;i++){const v=num($('lim'+i).value);if(v>0)S.lim[i]=v}save();renderAll();$('limKaydet').textContent='Kaydedildi ✓';setTimeout(()=>$('limKaydet').textContent='Limitleri kaydet',1500)};
+$('limAra').onclick=limAra;
+$('tercihKaydet').onclick=()=>{S.oneri=$('oneri').checked;S.hatir=$('hatir').value||'22:00';S.gpay=num($('gpay').value)||0;S.apiKey=$('apiKey').value.trim();S.model=$('model').value.trim()||S.model;save();
+ try{if(window.Android&&Android.setReminder)Android.setReminder(S.hatir)}catch(e){}renderAll();$('tercihKaydet').textContent='Kaydedildi ✓';setTimeout(()=>$('tercihKaydet').textContent='Kaydet',1500)};
+$('disa').onclick=()=>{const t=exportTxt();$('yedekTxt').value=t;
+ try{if(window.Android&&Android.saveFile){Android.saveFile('kombi_yedek_'+today()+'.json',t);$('yedekMsg').textContent='Yedek İndirilenler klasörüne kaydedildi.';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='kombi_yedek_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('yedekMsg').textContent='Dosya indirildi. İnmediyse aşağıdaki metni kopyala.'}catch(e){$('yedekMsg').textContent='Aşağıdaki metni kopyala ve sakla.'}};
+$('kopyala').onclick=async()=>{const t=$('yedekTxt').value||exportTxt();$('yedekTxt').value=t;try{await navigator.clipboard.writeText(t);$('yedekMsg').textContent='Kopyalandı.'}catch(e){$('yedekTxt').select();$('yedekMsg').textContent='Metni seçip kopyala.'}};
+$('yapistir').onclick=()=>importTxt($('yedekTxt').value);
+$('iceIn').onchange=async e=>{const fl=e.target.files[0];if(fl)importTxt(await fl.text());e.target.value=''};
+$('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+const ro1=new ResizeObserver(()=>{if(cur==='grafik')renderGrafik()});ro1.observe($('fig1'));
+renderAll();hava();
+}
+</script>
+</body>
+</html>
