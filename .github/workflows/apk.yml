@@ -12,15 +12,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Imza sifresi kontrol
+        shell: bash
         run: |
-          echo "sifre uzunlugu: ${#IMZA_SIFRESI}  dosya uzunlugu: ${#IMZA_DOSYASI}"
-          if [ -z "$IMZA_SIFRESI" ] || [ -z "$IMZA_DOSYASI" ]; then echo "IMZA_SIFRESI / IMZA_DOSYASI secret eksik"; exit 1; fi
-          printf '%s' "$IMZA_DOSYASI" | tr -d ' \r\n\t' | base64 -d > kombi-imza.p12
-          ls -l kombi-imza.p12
-          keytool -list -keystore kombi-imza.p12 -storetype PKCS12 -storepass "$(printf '%s' "$IMZA_SIFRESI" | tr -d ' \r\n\t')" | head -5
+          S=$(printf '%s' "$IMZA_SIFRESI" | tr -d ' \r\n\t'); D=$(printf '%s' "$IMZA_DOSYASI" | tr -d ' \r\n\t')
+          echo "::notice::sifre=${#S} dosya=${#D} karakter"
+          if [ -z "$S" ] || [ -z "$D" ]; then echo "::error::secret bos veya eksik"; exit 11; fi
+          if ! printf '%s' "$D" | base64 -d > kombi-imza.p12 2>err.txt; then echo "::error::base64 cozulemedi: $(head -c 200 err.txt)"; exit 12; fi
+          echo "::notice::anahtar dosyasi $(stat -c %s kombi-imza.p12) bayt"
+          if ! keytool -list -keystore kombi-imza.p12 -storetype PKCS12 -storepass "$S" > out.txt 2>&1; then echo "::error::keytool: $(grep -v JAVA_TOOL out.txt | head -c 300 | tr '\n' ' ')"; exit 13; fi
+          echo "IMZA_SIFRESI=$S" >> "$GITHUB_ENV"
         env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}', IMZA_DOSYASI: '${{ secrets.IMZA_DOSYASI }}' }
       - run: gradle assembleRelease
-        env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}' }
       - run: cp app/build/outputs/apk/release/app-release.apk KombiTakip.apk
       - uses: actions/upload-artifact@v4
         with: { name: KombiTakip-apk, path: KombiTakip.apk }
