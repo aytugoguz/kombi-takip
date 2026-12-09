@@ -1,5 +1,7 @@
 name: APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,5 +12,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: gradle assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk KombiTakip.apk
       - uses: actions/upload-artifact@v4
-        with: { name: KombiTakip-apk, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: KombiTakip-apk, path: KombiTakip.apk }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: son-surum
+          name: Kombi Takip (son sürüm)
+          body: Telefona yüklemek için aşağıdaki KombiTakip.apk dosyasına dokun.
+          make_latest: true
+          files: KombiTakip.apk

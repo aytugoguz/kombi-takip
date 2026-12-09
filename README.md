@@ -3,10 +3,9 @@
 Doğalgaz sayacı ve kombi tüketimini takip eden Android uygulaması.
 
 ## APK nasıl alınır?
-1. Üstteki **Actions** sekmesine gir.
-2. En üstteki yeşil tikli çalışmaya tıkla.
-3. Sayfanın altındaki **Artifacts** bölümünden **KombiTakip-apk** dosyasını indir.
-4. İnen zip'i aç, içindeki `.apk` dosyasını telefona yükle.
+**[KombiTakip.apk'yı indir](https://github.com/aytugoguz/kombi-takip/releases/latest/download/KombiTakip.apk)**
+
+Ya da sağdaki **Releases** bölümünden "Kombi Takip (son sürüm)" → `KombiTakip.apk`.
 
 Her dosya değişikliğinde APK otomatik olarak yeniden derlenir.
 
