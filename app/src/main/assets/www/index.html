@@ -204,6 +204,7 @@ const DEF_LIM={1:280.18,2:268.85,3:341.29,4:183.89,5:101.62,6:38.31,7:20.39,8:18
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const DEF={v:1,lim:{...DEF_LIM},oneri:false,hatir:'22:00',gpay:3,apiKey:'',model:'gemini-flash-latest',
  lat:41.405,lon:27.356,sehir:'',
+ tarife:{p1s:16.722394,p2s:25.572394,tarih:'2026-12-04'},
  kombi:{kazan:55,musluk:45,prog:[['P0','00:00',20],['P1','06:00',22],['P2','08:00',21],['P3','17:00',22],['P4','23:00',20]]},
  bills:[],
  reads:[],
@@ -230,11 +231,13 @@ const num=s=>{s=String(s).trim().replace(/\s/g,'');if(s.includes(',')&&s.include
 
 /* ---------- hesap ---------- */
 function bills(){return [...S.bills].sort((a,b)=>dn(a.son)-dn(b.son))}
-function prices(){const B=bills();let p1=null,p2=null;const last=B[B.length-1];
- for(let i=B.length-1;i>=0;i--){const b=B[i];if(p1==null&&b.k1kwh>0)p1=b.k1tl/b.k1kwh;if(p2==null&&b.k2kwh>0)p2=b.k2tl/b.k2kwh}
- if(p1==null)p1=1.597;if(p2==null)p2=p1*1.516;
- const kwhSm3=last?last.isil/860:10.95,k=last?last.k:1.025;
- return{p1kwh:p1,p2kwh:p2,kwhSm3,k,p1:p1*kwhSm3*k,p2:p2*kwhSm3*k,p1s:p1*kwhSm3,p2s:p2*kwhSm3,kaynak:last}}
+function faturaFiyat(b){/* faturadan çıkan Sm³ fiyatı (KDV dahil) */const kw=b.isil?b.isil/860:null;if(!kw)return{};
+ return{p1s:b.k1kwh>0?b.k1tl/b.k1kwh*kw:null,p2s:b.k2kwh>0?b.k2tl/b.k2kwh*kw:null}}
+function prices(){const B=bills();const last=B[B.length-1];let fp1=null,fp2=null,fb1=null,fb2=null;
+ for(let i=B.length-1;i>=0;i--){const x=faturaFiyat(B[i]);if(fp1==null&&x.p1s){fp1=x.p1s;fb1=B[i]}if(fp2==null&&x.p2s){fp2=x.p2s;fb2=B[i]}}
+ const kwhSm3=last&&last.isil?last.isil/860:10.95,k=last?last.k:1.025,T=S.tarife||{};
+ let p1s=+T.p1s||fp1||17.49,p2s=+T.p2s||fp2||p1s*1.53;
+ return{p1s,p2s,p1:p1s*k,p2:p2s*k,p1kwh:p1s/kwhSm3,p2kwh:p2s/kwhSm3,kwhSm3,k,fp1,fp2,fb1,fb2,tarih:T.tarih||null,kaynak:last}}
 function addMonth(s){const[y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m,d));return ds(t.getTime()/864e5)}
 function dim(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate()}
 function limitFor(a,b){let L=0;for(let n=dn(a)+1;n<=dn(b);n++){const t=new Date(n*864e5),y=t.getUTCFullYear(),m=t.getUTCMonth()+1;L+=(+S.lim[m])/dim(y,m)}return L}
@@ -242,19 +245,30 @@ function allPoints(){const P=[];for(const b of bills()){P.push({d:b.ilk,e:b.ilkE
  for(const r of S.reads)P.push({d:r.d,e:r.e,src:'o'});
  const m=new Map();for(const p of P.sort((a,b)=>dn(a.d)-dn(b.d)))if(!m.has(p.d)||p.src==='o')m.set(p.d,p);return[...m.values()].sort((a,b)=>dn(a.d)-dn(b.d))}
 function daily(){const P=allPoints(),out={};for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dd=dn(b.d)-dn(a.d);if(dd<=0)continue;const v=(b.e-a.e)/dd;for(let n=dn(a.d)+1;n<=dn(b.d);n++)out[ds(n)]=v}return out}
+/* GAZDAŞ/BOTAŞ kuralı: dönem toplamı gün sayısına bölünür; bu günlük ortalama her ayın kendi günlük limitiyle
+   (aylık limit / ayın gün sayısı, 2 haneye yuvarlanmış) ayrı karşılaştırılır; aşan ayın o döneme düşen tüketiminin tamamı Kademe 2. */
+function parcalar(a,b){const m=new Map();for(let n=dn(a)+1;n<=dn(b);n++){const t=new Date(n*864e5),y=t.getUTCFullYear(),ay=t.getUTCMonth()+1,key=y+'-'+ay;
+ if(!m.has(key))m.set(key,{y,ay,gun:0,Lg:Math.round((+S.lim[ay]||0)/dim(y,ay)*100)/100});m.get(key).gun++}return[...m.values()]}
+function kademeTutar(avgM3,seg,pr){/* her ay parçası: o aya düşen m³ ve fiyatı */let tl=0;const det=seg.map(p=>{const m3=avgM3*p.gun,k2=avgM3*pr.k>p.Lg+1e-9;tl+=m3*(k2?pr.p2:pr.p1);return{...p,m3,k2}});return{tl,det}}
 function period(){const B=bills(),last=B[B.length-1];const start=last?last.son:today(),startE=last?last.sonE:0;
- const end=addMonth(start),days=dn(end)-dn(start);
- /* limit: dönemin başladığı ayın (faturanın düştüğü ayın) tam aylık limiti */
- const ay=+start.split('-')[1],limHam=+S.lim[ay]||0,lim=limHam*(1-(+S.gpay||0)/100);
+ const end=addMonth(start),days=dn(end)-dn(start),g=1-(+S.gpay||0)/100;
+ const seg=parcalar(start,end),limHam=seg.reduce((t,p)=>t+p.Lg*p.gun,0),lim=limHam*g;
+ const ana=seg.reduce((a,b)=>b.gun>a.gun?b:a,seg[0]),sikiLg=Math.min(...seg.map(p=>p.Lg));
  const R=S.reads.filter(r=>dn(r.d)>dn(start)).sort((a,b)=>dn(a.d)-dn(b.d));
  const lr=R[R.length-1];const pr=prices();
- const o={start,startE,end,days,lim,limHam,ay,R,pr,has:!!lr};
+ const o={start,startE,end,days,lim,limHam,seg,ana,sikiLg,g,ay:ana.ay,R,pr,has:!!lr};
  if(!lr)return o;
  o.lastE=lr.e;o.lastD=lr.d;o.used=lr.e-startE;o.el=Math.max(1,dn(lr.d)-dn(start));o.avg=o.used/o.el;o.rem=days-o.el;
- o.usedS=o.used*pr.k;o.proj=o.avg*days;o.projS=o.proj*pr.k;o.pct=o.projS/lim;
- o.kalanS=lim-o.usedS;o.izin=o.rem>0?o.kalanS/pr.k/o.rem:0;
- o.asildi=o.usedS>o.limHam;
- o.tutar=o.used*(o.asildi?pr.p2:pr.p1);o.projTL=o.proj*(o.projS>o.limHam?pr.p2:pr.p1);o.projTL1=o.proj*pr.p1;
+ o.usedS=o.used*pr.k;o.avgS=o.avg*pr.k;o.proj=o.avg*days;o.projS=o.proj*pr.k;
+ /* şu ana kadar: geçen günler, şimdiki ortalamayla */
+ o.simdi=kademeTutar(o.avg,parcalar(start,lr.d),pr);o.tutar=o.simdi.tl;
+ /* dönem sonu: aynı hızla devam ederse */
+ o.sonra=kademeTutar(o.avg,seg,pr);o.projTL=o.sonra.tl;o.projTL1=o.proj*pr.p1;o.projTL2=o.proj*pr.p2;
+ /* eşikler (güvenlik paylı): dönem ortalaması bu değerin altında kalmalı */
+ const izinIcin=L=>o.rem>0?(L*g*days/pr.k-o.used)/o.rem:0;
+ o.izinTum=izinIcin(sikiLg);o.izinAna=izinIcin(ana.Lg);o.izin=o.izinAna;
+ o.kesinTum=o.usedS>Math.max(...seg.map(p=>p.Lg))*days;/* artık hiçbir ay kurtulamaz */
+ o.pct=o.projS/(ana.Lg*g*days);o.kalanS=ana.Lg*g*days-o.usedS;o.asildi=o.kesinTum;
  const P=allPoints().filter(p=>dn(p.d)<=dn(lr.d)-5);const ref=P.filter(p=>dn(p.d)>=dn(lr.d)-9).pop()||null;
  if(ref&&dn(lr.d)-dn(ref.d)<o.el){o.avg7=(lr.e-ref.e)/(dn(lr.d)-dn(ref.d));o.avg7g=dn(lr.d)-dn(ref.d)}
  o.idealG=lim/pr.k/days;
@@ -264,36 +278,42 @@ function coef(){const D=daily();let m=0,h=0;const keys=Object.keys(D).sort().sli
 
 /* ---------- bugün ---------- */
 function renderBugun(){const o=period(),pr=o.pr;let h='';
- if(!o.has){h=`<div class="card"><h2>Yeni dönem başladı</h2><p>Dönem ${trd(o.start)} tarihinde ${f(o.startE,2)} endeksiyle başladı. İlk sayaç okumasını gir.</p><p class="mut">${AY[o.ay-1]} limiti: <span class="num">${f(o.limHam,1)} Sm³</span> (güvenlik payıyla ${f(o.lim,1)}) · Günlük ideal: <span class="num">${f(o.lim/pr.k/o.days,1)} m³</span></p></div>`;$('rapor').innerHTML=h;return}
- let col,dur;
- if(o.asildi){col='var(--bad)';dur='Limit aşıldı: dönemin tamamı Kademe-2 fiyatından yazılacak.'}
+ if(!o.has){h=`<div class="card"><h2>Yeni dönem başladı</h2><p>Dönem ${trd(o.start)} tarihinde ${f(o.startE,2)} endeksiyle başladı. İlk sayaç okumasını gir.</p><p class="mut">Dönem limiti: <span class="num">${f(o.limHam,1)} Sm³</span> (güvenlik payıyla ${f(o.lim,1)}) · Dönemin tamamı Kademe-1 kalsın diye günlük en fazla <span class="num">${f(o.sikiLg*o.g/pr.k,1)} m³</span></p></div>`;$('rapor').innerHTML=h;return}
+ let col,dur;const cok=o.seg.length>1,diger=o.seg.filter(p=>p!==o.ana),avgS=o.avgS;
+ const ayAd=p=>AY[p.ay-1];
+ if(o.kesinTum){col='var(--bad)';dur='Limit aşıldı: bu dönemin tamamı Kademe-2 fiyatından yazılacak.'}
  else if(o.rem<=0){col='var(--mut)';dur='Dönem süresi doldu, yeni faturayı yükle.'}
- else if(o.pct<0.9){col='var(--ok)';dur='Güvendesin. Bu hızla limitin altında kalıyorsun.'}
- else if(o.pct<=1){col='var(--warn)';dur='Sınıra yakınsın. Günlük izni aşmamaya dikkat et.'}
+ else if(avgS<=o.sikiLg*o.g){col='var(--ok)';dur=cok?'Güvendesin: bu hızla dönemin tamamı Kademe-1.':'Güvendesin. Bu hızla limitin altında kalıyorsun.'}
+ else if(avgS<=o.sikiLg){col='var(--warn)';dur='Sınıra çok yakınsın (güvenlik payının içindesin).'}
+ else if(cok&&avgS<=o.ana.Lg){col='var(--warn)';dur=`Bu hızla ${ayAd(o.ana)} kısmı Kademe-1, ${diger.map(p=>`${ayAd(p)}'a düşen ${p.gun} gün`).join(', ')} Kademe-2 olur.`}
  else{col='var(--bad)';dur='Bu hızla limit aşılacak. Günlük izne inmen gerekiyor.'}
- const pu=Math.min(100,o.usedS/o.limHam*100),pp=Math.min(100,o.projS/o.limHam*100);
+ const anaG=o.ana.Lg*o.g*o.days,pu=Math.min(100,o.usedS/anaG*100),pp=Math.min(100,o.projS/anaG*100);
+ const iz=v=>f(Math.max(0,v),1);
  h+=`<div class="card hero"><div class="mut">Bugünden itibaren günde en fazla</div>
- <div class="big num" style="color:${o.rem>0&&!o.asildi?col:'var(--mut)'}">${o.rem>0&&!o.asildi?f(Math.max(0,o.izin),1):'–'}<span style="font-size:.4em"> m³</span></div>
+ <div class="big num" style="color:${o.rem>0&&!o.kesinTum?col:'var(--mut)'}">${o.rem>0&&!o.kesinTum?iz(cok?o.izinTum:o.izinAna):'–'}<span style="font-size:.4em"> m³</span></div>
+ ${cok&&o.rem>0&&!o.kesinTum?`<div class="mut" style="margin-top:2px">dönemin tamamı Kademe-1 kalsın diye · yalnızca ${ayAd(o.ana)} kısmı için <b class="num" style="color:var(--ink)">${iz(o.izinAna)} m³</b></div>`:''}
  <p style="margin:10px 0 0;font-weight:700"><span class="light" style="background:${col}"></span>${dur}</p></div>`;
  h+=`<div class="card"><dl class="kv">
  <dt>Dönem başı (son fatura)</dt><dd class="num">${f(o.startE,2)} · ${trd(o.start)}</dd>
  <dt>Son okuma</dt><dd class="num">${f(o.lastE,2)} · ${trd(o.lastD)}</dd>
  <dt>Son faturadan beri</dt><dd class="num">${f(o.used,2)} m³ (${f(o.usedS,1)} Sm³)</dd>
  <dt>Dönem</dt><dd class="num">${o.el}. gün / ${o.days}</dd>
- <dt>Dönem ortalaması</dt><dd class="num">${f(o.avg,2)} m³/gün</dd>
+ <dt>Dönem ortalaması</dt><dd class="num">${f(o.avg,2)} m³/gün (${f(avgS,2)} Sm³)</dd>
  ${o.avg7!=null?`<dt>Son ${o.avg7g} gün ortalaması</dt><dd class="num">${f(o.avg7,2)} m³/gün</dd>`:''}
  <dt>Şu ana kadar fatura</dt><dd class="num">${tl(o.tutar)}</dd>
- <dt>Dönem sonu tahmini</dt><dd class="num">${f(o.proj,0)} m³ → ${tl(o.projTL)}</dd>
- <dt>Kalan kota</dt><dd class="num">${f(Math.max(0,o.kalanS),1)} Sm³ · ${o.rem} gün</dd></dl>
- <div class="bar" aria-label="Kota kullanımı"><i style="width:${pu}%;background:${col}"></i><em style="left:calc(${pp}% - 1px)" title="Dönem sonu tahmini"></em></div>
- <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/o.limHam*100,0)} · ${AY[o.ay-1]} limiti ${f(o.limHam,1)} Sm³ (güvenlik payıyla ${f(o.lim,1)}) · sonraki fatura okuması yaklaşık ${trd(ds(dn(o.end)-1))} – ${trd(ds(dn(o.end)+1))}</div>
- ${o.asildi?'':`<p class="small" style="margin-bottom:0">Dönem sonu tahmini ${f(o.proj,0)} m³ için: limit içinde kalırsan <b>${tl(o.projTL1)}</b> · limit aşılırsa <b style="color:var(--bad)">${tl(o.proj*pr.p2)}</b> (fark ${tl(o.proj*pr.p2-o.projTL1)}).</p>`}</div>`;
+ <dt>Dönem sonu tahmini</dt><dd class="num">${f(o.proj,0)} m³ → ${tl(o.projTL)}</dd></dl>
+ <h3 style="margin:16px 0 8px">Kademe durumu (bu hızla)</h3>
+ <dl class="kv">${o.sonra.det.map(p=>`<dt>${ayAd(p)} · ${p.gun} gün · sınır ${f(p.Lg,2)} Sm³/gün</dt><dd class="num" style="color:${p.k2?'var(--bad)':'var(--ok)'}">${p.k2?'Kademe-2':'Kademe-1'} · ${f(p.m3,0)} m³</dd>`).join('')}</dl>
+ <div class="bar" aria-label="Kota kullanımı" style="margin-top:14px"><i style="width:${pu}%;background:${col}"></i><em style="left:calc(${pp}% - 1px)" title="Dönem sonu tahmini"></em></div>
+ <div class="small mut">Kullanılan %${f(pu,0)} · tahmin %${f(o.projS/anaG*100,0)} (${ayAd(o.ana)} sınırına göre, %${f((1-o.g)*100,0)} güvenlik paylı) · dönem limiti ${f(o.limHam,1)} Sm³ · sonraki fatura okuması yaklaşık ${trd(ds(dn(o.end)-1))} – ${trd(ds(dn(o.end)+1))}</div>
+ ${o.kesinTum?'':`<p class="small" style="margin-bottom:0">Dönem sonu ${f(o.proj,0)} m³ için: tamamı Kademe-1 olursa <b>${tl(o.projTL1)}</b> · bu hızla <b>${tl(o.projTL)}</b> · tamamı Kademe-2 olursa <b style="color:var(--bad)">${tl(o.projTL2)}</b>.</p>`}</div>`;
  const c=coef(),t0=S.wx[today()],t1=S.wx[ds(dn(today())+1)];
  if(t0!=null||t1!=null){h+=`<div class="card"><h3 style="margin-top:0">Hava (${esc(S.sehir||"Lüleburgaz")})</h3><dl class="kv">
- ${t0!=null?`<dt>Bugün ortalama</dt><dd class="num">${f(t0,1)} °C</dd>`:''}
- ${t1!=null?`<dt>Yarın ortalama</dt><dd class="num">${f(t1,1)} °C</dd>`:''}
+ ${HV.an!=null?`<dt>Şu an</dt><dd class="num">${f(HV.an,1)} °C</dd>`:''}
+ ${t0!=null?`<dt>Bugün</dt><dd class="num">${HV.mm&&HV.mm[today()]?`${f(HV.mm[today()][0],0)}° / ${f(HV.mm[today()][1],0)}°`:f(t0,1)+' °C'}<small>günün ortalaması ${f(t0,1)} °C</small></dd>`:''}
+ ${t1!=null?`<dt>Yarın</dt><dd class="num">${HV.mm&&HV.mm[ds(dn(today())+1)]?`${f(HV.mm[ds(dn(today())+1)][0],0)}° / ${f(HV.mm[ds(dn(today())+1)][1],0)}°`:f(t1,1)+' °C'}<small>günün ortalaması ${f(t1,1)} °C</small></dd>`:''}
  ${c&&t1!=null?`<dt>Yarın beklenen</dt><dd class="num">~${f(c*hdd(t1),1)} m³</dd>`:''}</dl>
- ${c?`<p class="small mut" style="margin-bottom:0">Evin son 30 günde derece-gün başına ${f(c,2)} m³ harcıyor (18 °C tabanı).</p>`:''}</div>`}
+ <p class="small mut" style="margin-bottom:0">En düşük / en yüksek. Kaynak: Open-Meteo hava modeli (istasyon ölçümü değil). Tüketim tahmini günün ortalamasıyla yapılır${c?`; evin son 30 günde derece-gün başına ${f(c,2)} m³ harcıyor (18 °C tabanı)`:''}.</p></div>`}
  if(S.oneri&&o.rem>0){const k=S.kombi;let t=[];
   if(o.asildi)t.push('Bu dönem limit zaten aşıldı; tasarruf artık faturayı Kademe-2 fiyatı üzerinden azaltır.');
   else if(o.pct>1){t.push(`Kazan suyunu ${k.kazan} °C'den ${k.kazan-2} °C'ye düşürmeyi dene.`);t.push('Gündüz programını (P2/P3) 0,5 °C düşürmek yaklaşık %3 tasarruf sağlar.');t.push(`Hedef: kalan ${o.rem} günde günde en fazla ${f(o.izin,1)} m³.`)}
@@ -332,15 +352,30 @@ function renderGrafik(){svgBars($('svg1'));svgCum($('svg2'));
 
 /* ---------- faturalar ---------- */
 function renderFatura(){const pr=prices();
- $('fiyatlar').innerHTML=`<dl class="kv"><dt>Kademe-1 / sayaç m³</dt><dd class="num">${f(pr.p1,2)} TL</dd><dt>Kademe-2 / sayaç m³</dt><dd class="num">${f(pr.p2,2)} TL</dd>
- <dt>Kademe-1 / Sm³</dt><dd class="num">${f(pr.p1s,2)} TL</dd><dt>Kademe-2 / Sm³</dt><dd class="num">${f(pr.p2s,2)} TL</dd>
+ const fark=(a,b)=>a&&b?(a/b-1)*100:null,T=S.tarife||{},fb=pr.fb1;
+ const once=fb&&T.tarih&&dn(fb.son)<=dn(T.tarih),d1=fark(pr.fp1,pr.p1s),d2=fark(pr.fp2,pr.p2s);
+ const uyar=!once&&((d1!=null&&Math.abs(d1)>1)||(d2!=null&&Math.abs(d2)>1));
+ const yuzde=d=>d==null?'':`<small>${d>0?'+':''}${f(d,1)}% faturada</small>`;
+ $('fiyatlar').innerHTML=`<dl class="kv">
+ <dt>Kademe-1 (tarife)</dt><dd class="num">${f(pr.p1s,2)} TL/Sm³<small>sayaç m³ başına ${f(pr.p1,2)} TL</small></dd>
+ <dt>Kademe-2 (tarife)</dt><dd class="num">${f(pr.p2s,2)} TL/Sm³<small>sayaç m³ başına ${f(pr.p2,2)} TL</small></dd>
+ <dt>Kademe-1 (${fb?trd(fb.son)+' faturası':'fatura yok'})</dt><dd class="num">${pr.fp1?f(pr.fp1,2)+' TL/Sm³':'–'}${yuzde(d1)}</dd>
+ <dt>Kademe-2 (${pr.fb2?trd(pr.fb2.son)+' faturası':'faturada yok'})</dt><dd class="num">${pr.fp2?f(pr.fp2,2)+' TL/Sm³':'–'}${yuzde(d2)}</dd>
  <dt>Düzeltme katsayısı</dt><dd class="num">${f(pr.k,5)}</dd><dt>1 Sm³ enerji</dt><dd class="num">${f(pr.kwhSm3,3)} kWh</dd></dl>
- <p class="small mut" style="margin-bottom:0">KDV dahil. ${pr.kaynak?trd(pr.kaynak.son)+' faturasından':''} hesaplandı; yeni fatura yüklenince güncellenir.</p>`;
+ <p class="small mut">Hesaplar tarife fiyatıyla yapılır (KDV ve ÖTV dahil, ${T.tarih?trd(T.tarih)+' tarifesi':'tarife'}). ${once?`Son faturan bu tarife değişikliğinden önceki döneme ait; fark beklenen. Yeni fatura yüklenince yeniden karşılaştırılır.`:''}</p>
+ ${uyar?`<p class="small" style="color:var(--bad)">Son faturandaki fiyat tarifeden %1'den fazla farklı. Faturadaki fiyat gerçeği yansıtır; istersen onu kullan.</p><p><button class="pri" id="faturaFiyatKullan">Faturadaki fiyatı kullan</button></p>`:''}
+ <details><summary>Tarife fiyatlarını düzenle</summary>
+  <div class="row"><div><label for="tk1">Kademe-1 TL/Sm³</label><input id="tk1" inputmode="decimal" value="${String(T.p1s||'').replace('.',',')}"></div><div><label for="tk2">Kademe-2 TL/Sm³</label><input id="tk2" inputmode="decimal" value="${String(T.p2s||'').replace('.',',')}"></div></div>
+  <div><label for="ttar">Geçerlilik tarihi</label><input id="ttar" type="date" value="${T.tarih||''}"></div>
+  <p class="row"><button id="tarifeKaydet">Kaydet</button><button id="tarifeSil">Tarifeyi kaldır, faturadan hesapla</button></p></details>`;
+ const tk=()=>{S.tarife={p1s:num($('tk1').value)||null,p2s:num($('tk2').value)||null,tarih:$('ttar').value||today()};save();renderAll()};
+ $('tarifeKaydet').onclick=tk;$('tarifeSil').onclick=()=>{S.tarife={};save();renderAll()};
+ if(uyar)$('faturaFiyatKullan').onclick=()=>{S.tarife={p1s:pr.fp1||pr.p1s,p2s:pr.fp2||pr.p2s,tarih:fb.son};save();renderAll()};
  const B=bills().reverse();
  $('faturaList').innerHTML=B.map(b=>{const g=Math.max(1,dn(b.son)-dn(b.ilk)),sm=b.m3*b.k,k2=b.k2kwh>0;
   return`<div class="card"><h3 style="margin-top:0">${trd(b.ilk)} → ${trd(b.son)} <span class="small" style="color:${k2?'var(--bad)':'var(--ok)'}">${k2?'Kademe-2 var':'Kademe-1'}</span></h3><dl class="kv">
   <dt>Tüketim</dt><dd class="num">${f(b.m3,0)} m³ · ${f(sm,1)} Sm³</dd><dt>Günlük ortalama</dt><dd class="num">${f(b.m3/g,2)} m³ (${g} gün)</dd>
-  <dt>Fatura</dt><dd class="num">${f(b.toplam,2)} TL</dd><dt>Sayaç m³ başına</dt><dd class="num">${f(b.toplam/b.m3,2)} TL</dd>
+  <dt>Fatura</dt><dd class="num">${f(b.toplam,2)} TL</dd>${(()=>{const x=faturaFiyat(b);return x.p1s?`<dt>Kademe-1 fiyatı</dt><dd class="num">${f(x.p1s,2)} TL/Sm³</dd>`:''})()}<dt>Sayaç m³ başına</dt><dd class="num">${f(b.toplam/b.m3,2)} TL</dd>
   ${k2?`<dt>Kademe-1 / Kademe-2</dt><dd class="num">${f(b.k1tl,0)} / ${f(b.k2tl,0)} TL</dd>`:''}
   ${b.destek?`<dt>Devlet desteği</dt><dd class="num">${f(b.destek,2)} TL</dd>`:''}</dl>
   <p class="row" style="margin-bottom:0"><button data-fd="${b.id}">Düzenle</button><button data-fs="${b.id}">Sil</button></p></div>`}).join('')}
@@ -406,8 +441,10 @@ function importTxt(t){try{const o=JSON.parse(t);if(!o.bills||!o.reads)throw 0;S=
 function load2(){for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]))}
 
 /* ---------- hava ---------- */
-async function hava(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&daily=temperature_2m_mean&past_days=92&forecast_days=3&timezone=Europe%2FIstanbul`);
- const j=await r.json();j.daily.time.forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(v!=null)S.wx[d]=v});save();renderBugun()}catch(e){}}
+let HV={};/* anlık ve en düşük/en yüksek (kaydedilmez) */
+async function hava(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&current=temperature_2m&daily=temperature_2m_mean,temperature_2m_min,temperature_2m_max&past_days=92&forecast_days=3&timezone=Europe%2FIstanbul`);
+ const j=await r.json();HV={an:j.current?j.current.temperature_2m:null,mm:{}};
+ j.daily.time.forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(v!=null)S.wx[d]=v;HV.mm[d]=[j.daily.temperature_2m_min[i],j.daily.temperature_2m_max[i]]});save();renderBugun()}catch(e){}}
 
 
 /* ---------- OCR ---------- */
