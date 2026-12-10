@@ -204,7 +204,8 @@ const DEF_LIM={1:280.18,2:268.85,3:341.29,4:183.89,5:101.62,6:38.31,7:20.39,8:18
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const DEF={v:1,lim:{...DEF_LIM},oneri:false,hatir:'22:00',gpay:3,apiKey:'',model:'gemini-flash-latest',
  lat:41.405,lon:27.356,sehir:'',
- tarife:{p1s:16.722394,p2s:25.572394,tarih:'2026-12-04'},
+ /* fiyatlar son faturadan; o faturadan sonra yürürlüğe giren bilinen değişiklik (Sm³ başına, KDV dahil) eklenir */
+ tarife:{duz:-0.364024,tarih:'2026-12-04',not:'4 Ara 2026 sistem kullanım bedeli indirimi (0,303353 TL + KDV)'},
  kombi:{kazan:55,musluk:45,prog:[['P0','00:00',20],['P1','06:00',22],['P2','08:00',21],['P3','17:00',22],['P4','23:00',20]]},
  bills:[],
  reads:[],
@@ -215,6 +216,7 @@ const store={get(){try{if(window.Android&&Android.load){return Android.load()||n
  set(v){try{if(window.Android&&Android.save){Android.save(v)}else localStorage.setItem(KEY,v)}catch(e){}}};
 function load(){try{const r=store.get();S=r?JSON.parse(r):null}catch(e){S=null}
  if(!S)S=JSON.parse(JSON.stringify(DEF));
+ if(S.tarife&&S.tarife.p1s===16.722394&&S.tarife.p2s===25.572394)S.tarife=JSON.parse(JSON.stringify(DEF.tarife));
  for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]));
  const u=new Map();for(const x of S.bills)u.set(x.son,x);S.bills=[...u.values()];}
 function save(){store.set(JSON.stringify(S))}
@@ -236,8 +238,11 @@ function faturaFiyat(b){/* faturadan çıkan Sm³ fiyatı (KDV dahil) */const kw
 function prices(){const B=bills();const last=B[B.length-1];let fp1=null,fp2=null,fb1=null,fb2=null;
  for(let i=B.length-1;i>=0;i--){const x=faturaFiyat(B[i]);if(fp1==null&&x.p1s){fp1=x.p1s;fb1=B[i]}if(fp2==null&&x.p2s){fp2=x.p2s;fb2=B[i]}}
  const kwhSm3=last&&last.isil?last.isil/860:10.95,k=last?last.k:1.025,T=S.tarife||{};
- let p1s=+T.p1s||fp1||17.49,p2s=+T.p2s||fp2||p1s*1.53;
- return{p1s,p2s,p1:p1s*k,p2:p2s*k,p1kwh:p1s/kwhSm3,p2kwh:p2s/kwhSm3,kwhSm3,k,fp1,fp2,fb1,fb2,tarih:T.tarih||null,kaynak:last}}
+ /* faturadan sonra yürürlüğe giren değişiklik yalnızca o tarihten önceki faturalara eklenir */
+ const ek=fb=>fb&&T.tarih&&+T.duz&&dn(fb.son)<=dn(T.tarih)?+T.duz:0;
+ let p1s=fp1!=null?fp1+ek(fb1):17.12,p2s=fp2!=null?fp2+ek(fb2):p1s*1.536,kay='fatura';
+ if(+T.p1s>0){p1s=+T.p1s;kay='elle'}if(+T.p2s>0){p2s=+T.p2s;kay='elle'}
+ return{p1s,p2s,p1:p1s*k,p2:p2s*k,p1kwh:p1s/kwhSm3,p2kwh:p2s/kwhSm3,kwhSm3,k,fp1,fp2,fb1,fb2,ek1:ek(fb1),ek2:ek(fb2),kay,tarih:T.tarih||null,kaynak:last}}
 function addMonth(s){const[y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m,d));return ds(t.getTime()/864e5)}
 function dim(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate()}
 function limitFor(a,b){let L=0;for(let n=dn(a)+1;n<=dn(b);n++){const t=new Date(n*864e5),y=t.getUTCFullYear(),m=t.getUTCMonth()+1;L+=(+S.lim[m])/dim(y,m)}return L}
@@ -352,25 +357,15 @@ function renderGrafik(){svgBars($('svg1'));svgCum($('svg2'));
 
 /* ---------- faturalar ---------- */
 function renderFatura(){const pr=prices();
- const fark=(a,b)=>a&&b?(a/b-1)*100:null,T=S.tarife||{},fb=pr.fb1;
- const once=fb&&T.tarih&&dn(fb.son)<=dn(T.tarih),d1=fark(pr.fp1,pr.p1s),d2=fark(pr.fp2,pr.p2s);
- const uyar=!once&&((d1!=null&&Math.abs(d1)>1)||(d2!=null&&Math.abs(d2)>1));
- const yuzde=d=>d==null?'':`<small>${d>0?'+':''}${f(d,1)}% faturada</small>`;
- $('fiyatlar').innerHTML=`<dl class="kv">
- <dt>Kademe-1 (tarife)</dt><dd class="num">${f(pr.p1s,2)} TL/Sm³<small>sayaç m³ başına ${f(pr.p1,2)} TL</small></dd>
- <dt>Kademe-2 (tarife)</dt><dd class="num">${f(pr.p2s,2)} TL/Sm³<small>sayaç m³ başına ${f(pr.p2,2)} TL</small></dd>
- <dt>Kademe-1 (${fb?trd(fb.son)+' faturası':'fatura yok'})</dt><dd class="num">${pr.fp1?f(pr.fp1,2)+' TL/Sm³':'–'}${yuzde(d1)}</dd>
- <dt>Kademe-2 (${pr.fb2?trd(pr.fb2.son)+' faturası':'faturada yok'})</dt><dd class="num">${pr.fp2?f(pr.fp2,2)+' TL/Sm³':'–'}${yuzde(d2)}</dd>
+ const T=S.tarife||{},sat=(fp,fb,e,p,k2)=>`<dt>Kademe-${k2?2:1} (hesapta)</dt><dd class="num">${f(p,2)} TL/Sm³<small>${pr.kay==='elle'?'elle girildi':fp!=null?`${trd(fb.son)} faturası ${f(fp,2)}${e?` ${e<0?'−':'+'} ${f(Math.abs(e),2)} (${esc(T.not||'tarife değişikliği')})`:''}`:'fatura yok, tahmini'} · sayaç m³ başına ${f(p*pr.k,2)} TL</small></dd>`;
+ $('fiyatlar').innerHTML=`<dl class="kv">${sat(pr.fp1,pr.fb1,pr.ek1,pr.p1s,0)}${sat(pr.fp2,pr.fb2,pr.ek2,pr.p2s,1)}
  <dt>Düzeltme katsayısı</dt><dd class="num">${f(pr.k,5)}</dd><dt>1 Sm³ enerji</dt><dd class="num">${f(pr.kwhSm3,3)} kWh</dd></dl>
- <p class="small mut">Hesaplar tarife fiyatıyla yapılır (KDV ve ÖTV dahil, ${T.tarih?trd(T.tarih)+' tarifesi':'tarife'}). ${once?`Son faturan bu tarife değişikliğinden önceki döneme ait; fark beklenen. Yeni fatura yüklenince yeniden karşılaştırılır.`:''}</p>
- ${uyar?`<p class="small" style="color:var(--bad)">Son faturandaki fiyat tarifeden %1'den fazla farklı. Faturadaki fiyat gerçeği yansıtır; istersen onu kullan.</p><p><button class="pri" id="faturaFiyatKullan">Faturadaki fiyatı kullan</button></p>`:''}
- <details><summary>Tarife fiyatlarını düzenle</summary>
-  <div class="row"><div><label for="tk1">Kademe-1 TL/Sm³</label><input id="tk1" inputmode="decimal" value="${String(T.p1s||'').replace('.',',')}"></div><div><label for="tk2">Kademe-2 TL/Sm³</label><input id="tk2" inputmode="decimal" value="${String(T.p2s||'').replace('.',',')}"></div></div>
-  <div><label for="ttar">Geçerlilik tarihi</label><input id="ttar" type="date" value="${T.tarih||''}"></div>
-  <p class="row"><button id="tarifeKaydet">Kaydet</button><button id="tarifeSil">Tarifeyi kaldır, faturadan hesapla</button></p></details>`;
- const tk=()=>{S.tarife={p1s:num($('tk1').value)||null,p2s:num($('tk2').value)||null,tarih:$('ttar').value||today()};save();renderAll()};
- $('tarifeKaydet').onclick=tk;$('tarifeSil').onclick=()=>{S.tarife={};save();renderAll()};
- if(uyar)$('faturaFiyatKullan').onclick=()=>{S.tarife={p1s:pr.fp1||pr.p1s,p2s:pr.fp2||pr.p2s,tarih:fb.son};save();renderAll()};
+ <p class="small mut">Fiyatlar her kademe için o kademeyi içeren son faturandan alınır (KDV ve ÖTV dahil). Yeni fatura yüklenince kendiliğinden güncellenir.</p>
+ <details><summary>Fiyatı elle gir (isteğe bağlı)</summary>
+  <div class="row"><div><label for="tk1">Kademe-1 TL/Sm³</label><input id="tk1" inputmode="decimal" value="${T.p1s?String(T.p1s).replace('.',','):''}"></div><div><label for="tk2">Kademe-2 TL/Sm³</label><input id="tk2" inputmode="decimal" value="${T.p2s?String(T.p2s).replace('.',','):''}"></div></div>
+  <p class="row"><button id="tarifeKaydet">Kaydet</button><button id="tarifeSil">Elle girileni sil, faturadan hesapla</button></p></details>`;
+ $('tarifeKaydet').onclick=()=>{S.tarife={...T,p1s:num($('tk1').value)||null,p2s:num($('tk2').value)||null};save();renderAll()};
+ $('tarifeSil').onclick=()=>{const t={...T};delete t.p1s;delete t.p2s;S.tarife=t;save();renderAll()};
  const B=bills().reverse();
  $('faturaList').innerHTML=B.map(b=>{const g=Math.max(1,dn(b.son)-dn(b.ilk)),sm=b.m3*b.k,k2=b.k2kwh>0;
   return`<div class="card"><h3 style="margin-top:0">${trd(b.ilk)} → ${trd(b.son)} <span class="small" style="color:${k2?'var(--bad)':'var(--ok)'}">${k2?'Kademe-2 var':'Kademe-1'}</span></h3><dl class="kv">
@@ -438,7 +433,7 @@ async function limAra(){const key=$('apiKey').value.trim(),model=$('model').valu
  catch(e){$('limSonuc').innerHTML=`<p class="small">Araştırılamadı: ${esc(e.message)}. "Google'da ara" ile bakabilirsin.</p>`}}
 function exportTxt(){return JSON.stringify(S)}
 function importTxt(t){try{const o=JSON.parse(t);if(!o.bills||!o.reads)throw 0;S=o;load2();save();renderAll();$('yedekMsg').textContent='Geri yüklendi.'}catch(e){$('yedekMsg').textContent='Geçersiz yedek.'}}
-function load2(){for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]))}
+function load2(){if(S.tarife&&S.tarife.p1s===16.722394&&S.tarife.p2s===25.572394)S.tarife=JSON.parse(JSON.stringify(DEF.tarife));for(const k in DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(DEF[k]))}
 
 /* ---------- hava ---------- */
 let HV={};/* anlık ve en düşük/en yüksek (kaydedilmez) */
