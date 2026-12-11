@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="Kombi Takip: Yapay zekâ destekli doğalgaz tüketim asistanı. Sayacını oku, kademe sınırını aşma, faturanı önceden gör.">
+<title>Kombi Takip – Yapay Zekâ Destekli Doğalgaz Asistanı</title>
+<meta name="claude:search" content="Doğalgaz sayacı ve kombi tüketim takip uygulaması. Kullanıcı il seçer, sayaç endeksini girer, faturalarını ekler; uygulama kademe sınırına göre ay sonu tüketimini ve faturayı tahmin eder, tasarruf önerisi verir. Koyu, cam efektli, mavi-turuncu gradyanlı mobil arayüz.">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1220;--bg2:#111a2e;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--ink:#eef3ff;--mut:#9fb0cf;
+--blue:#3b82f6;--cyan:#22d3ee;--orange:#fb923c;--green:#22c55e;--yellow:#facc15;--red:#ef4444;--grad:linear-gradient(135deg,#22d3ee,#3b82f6 45%,#fb923c);
+--r:20px;--sh:0 10px 30px rgba(0,0,0,.35)}
+[data-tema=acik]{--bg:#eef3fb;--bg2:#ffffff;--card:rgba(255,255,255,.85);--line:rgba(15,30,60,.12);--ink:#0f1b33;--mut:#55658a;--sh:0 8px 24px rgba(30,50,90,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:18px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;
+background-image:radial-gradient(900px 500px at 110% -10%,rgba(251,146,60,.18),transparent 60%),radial-gradient(800px 500px at -10% 0%,rgba(34,211,238,.16),transparent 60%);background-attachment:fixed;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 110px}
+header.top{display:flex;align-items:center;gap:12px;padding:6px 0 14px}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;box-shadow:var(--sh);flex:none}
+.logo svg{width:28px;height:28px}
+.ttl b{display:block;font-size:1.25rem;letter-spacing:.2px}.ttl span{font-size:.8rem;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 14px;box-shadow:var(--sh);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+h1,h2,h3{margin:0 0 10px;line-height:1.25}h2{font-size:1.2rem}h3{font-size:1.05rem}
+.mut{color:var(--mut)}.small{font-size:.85rem}.num{font-variant-numeric:tabular-nums;font-weight:700}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat .k{font-size:.8rem;color:var(--mut)}.stat .v{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+button,.btn{font:inherit;font-size:1rem;border:0;border-radius:14px;padding:13px 18px;cursor:pointer;color:#fff;background:var(--blue);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px}
+button.grad{background:var(--grad)}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.red{background:var(--red)}button.sm{padding:8px 12px;min-height:40px;font-size:.9rem}
+button:disabled{opacity:.5}
+button.block{width:100%}
+label{display:block;font-size:.9rem;color:var(--mut);margin:12px 0 6px}
+input,select,textarea{font:inherit;font-size:1.05rem;width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);min-height:50px}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+nav.alt{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.alt .in{display:flex;max-width:760px;width:100%}
+nav.alt button{flex:1;background:transparent;color:var(--mut);flex-direction:column;gap:2px;font-size:.75rem;padding:6px 2px;min-height:58px;border-radius:12px}
+nav.alt button svg{width:24px;height:24px}
+nav.alt button.on{color:var(--ink);background:var(--card)}
+nav.alt button.on svg{stroke:url(#g1)}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:.8rem;font-weight:700;background:var(--bg2);border:1px solid var(--line)}
+.pill.g{color:#052e14;background:var(--green);border:0}.pill.y{color:#3b2f00;background:var(--yellow);border:0}.pill.r{color:#fff;background:var(--red);border:0}
+.list .it{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line);flex:none}
+.ico svg{width:22px;height:22px}
+.ring{position:relative;width:210px;height:210px;margin:4px auto}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .c b{font-size:2.1rem;font-variant-numeric:tabular-nums}.ring .c span{font-size:.85rem;color:var(--mut)}
+.ai{border:1px solid transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,var(--grad) border-box}
+.tag-ai{font-size:.7rem;font-weight:800;letter-spacing:.5px;padding:3px 8px;border-radius:99px;background:var(--grad);color:#fff;vertical-align:middle}
+.seg{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;text-align:left;color:var(--ink);font-weight:400}
+.opt.on{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+.opt b{display:block;font-size:1.02rem}
+.modal{position:fixed;inset:0;background:rgba(3,8,20,.6);display:none;align-items:flex-end;justify-content:center;z-index:50;backdrop-filter:blur(4px)}
+.modal.on{display:flex}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:24px 24px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:60;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:10px;position:relative}
+.bars i{flex:1;background:var(--grad);border-radius:5px 5px 2px 2px;min-height:2px;opacity:.9}
+.bars i.r{background:var(--red)}
+.lim-line{position:absolute;left:0;right:0;border-top:2px dashed var(--orange)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td input{min-height:42px;padding:8px 10px}
+.hero{background:var(--grad);color:#fff;border:0}
+.hero .mut{color:rgba(255,255,255,.85)}
+.wiz-step{font-size:.85rem;color:var(--mut);margin-bottom:6px}
+.dots{display:flex;gap:6px;margin-bottom:14px}.dots i{height:6px;flex:1;border-radius:6px;background:var(--line)}.dots i.on{background:var(--grad)}
+video,canvas.prev{width:100%;border-radius:16px;background:#000;max-height:50vh;object-fit:cover}
+.info{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);border-radius:14px;padding:12px 14px;font-size:.92rem}
+.warn{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);border-radius:14px;padding:12px 14px}
+details summary{cursor:pointer;font-weight:650;padding:6px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs></svg>
+<div class="wrap">
+ <header class="top">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg></div>
+  <div class="ttl"><b>Kombi Takip</b><span>Yapay zekâ destekli doğalgaz asistanı</span></div>
+  <div class="sp"></div>
+  <button class="ghost sm" id="temaBtn" aria-label="Tema değiştir">◐</button>
+ </header>
+ <main id="app"></main>
+</div>
+<nav class="alt hidden" id="nav"><div class="in">
+ <button data-s="panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 1 18 0"/><path d="M12 12l4-3"/><circle cx="12" cy="12" r="1.5"/></svg>Panel</button>
+ <button data-s="okuma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4M11 10v4M15 10v4"/></svg>Okumalar</button>
+ <button data-s="fatura"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>Faturalar</button>
+ <button data-s="kombi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/></svg>Kombi</button>
+ <button data-s="ayar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
+</div></nav>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="dosya" class="hidden">
+<script>
+"use strict";
+/* ============ VERİ: BOTAŞ Kasım–Aralık 2026 il limitleri (Sm³/ay, konut) ============ */
+const IL_NA=`Adana,36.02,155.93;Adıyaman,148.26,307.74;Afyonkarahisar,283.85,421.66;Ağrı,435.72,607.60;Aksaray,265.79,411.69;Amasya,252.21,366.63;Ankara,283.78,420.00;Antalya,41.86,157.94;Ardahan,520.45,732.29;Artvin,243.22,385.61;Aydın,86.42,206.50;Balıkesir,193.10,313.16;Bartın,216.51,318.06;Batman,232.33,402.94;Bayburt,428.05,600.08;Bilecik,232.12,356.39;Bingöl,306.08,462.79;Bitlis,413.32,588.61;Bolu,318.92,420.70;Burdur,228.10,368.81;Bursa,183.30,281.66;Çanakkale,108.47,223.39;Çankırı,317.63,436.63;Çorum,312.13,437.06;Denizli,128.03,260.93;Diyarbakır,239.16,415.54;Düzce,213.43,301.53;Edirne,195.06,334.43;Elazığ,283.57,439.69;Erzincan,350.56,509.43;Erzurum,507.05,696.94;Eskişehir,284.83,413.00;Gaziantep,193.69,346.68;Giresun,108.85,204.58;Gümüşhane,344.05,486.68;Hakkâri,351.82,527.10;Hatay,82.60,234.41;Iğdır,330.37,502.08;Isparta,221.62,358.66;İstanbul,136.01,259.35;İzmir,67.97,196.23;Kahramanmaraş,159.22,317.71;Karabük,285.43,395.41;Karaman,264.15,406.18;Kars,499.66,682.06;Kastamonu,361.17,470.75;Kayseri,358.19,489.21;Kırıkkale,275.42,410.64;Kırklareli,219.35,348.86;Kırşehir,304.57,446.86;Kilis,115.47,280.44;Kocaeli,136.71,231.09;Konya,301.56,454.56;Kütahya,307.69,431.81;Malatya,276.05,435.31;Manisa,128.84,262.59;Mardin,164.22,335.91;Mersin,24.71,106.40;Muğla,189.74,318.59;Muş,365.82,543.90;Nevşehir,297.43,437.94;Niğde,312.17,445.73;Ordu,122.40,222.69;Osmaniye,59.92,192.06;Rize,141.96,255.41;Sakarya,158.24,251.30;Samsun,122.57,219.10;Siirt,184.45,359.63;Sinop,100.10,206.59;Sivas,373.42,510.74;Şanlıurfa,100.52,267.49;Şırnak,185.22,349.91;Tekirdağ,172.17,294.96;Tokat,269.33,391.13;Trabzon,120.40,214.99;Tunceli,306.22,459.90;Uşak,250.32,378.18;Van,360.50,514.50;Yalova,156.63,250.86;Yozgat,352.87,481.86;Zonguldak,150.50,243.51`
+ .split(';').map(s=>{const p=s.split(',');return{ad:p[0],k:+p[1],a:+p[2]}});
+/* Ay profili (BOTAŞ 12 aylık tablosundan, bir ılıman il örneği): Kasım/Aralık dışındaki aylar bu oranla tahmin edilir */
+const PROF={1:280.18,2:268.85,3:341.29,4:183.89,5:101.62,6:38.31,7:20.39,8:18.60,9:19.02,10:39.88,11:219.35,12:348.86};
+const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function ilLimitleri(ad){const i=IL_NA.find(x=>x.ad===ad);if(!i)return null;const L={},K={};
+ for(let m=1;m<=12;m++){let v;if(m===11){v=i.k;K[m]='resmi'}else if(m===12){v=i.a;K[m]='resmi'}
+  else if(m<=3){v=i.a*PROF[m]/PROF[12];K[m]='tahmini'}else{v=i.k*PROF[m]/PROF[11];K[m]='tahmini'}L[m]=Math.round(v*100)/100}
+ return{L,K}}
+/* ============ DEPOLAMA ============ */
+const ANAHTAR='kombiTakipGenel.v1';
+const BOS=()=>({v:1,kurulum:false,il:'',lat:null,lon:null,profil:'duz',termo:22,program:[],okumaGunu:1,lim:{},limK:{},
+ fiyat:{k1:15.5,k2:26,kaynak:'tahmini'},gem:'',tema:'koyu',hatir:'21:00',okumalar:[],faturalar:[],gunluk:[],hava:null,ai:null});
+let S=BOS();
+function yukle(){let t=null;try{if(window.Android&&Android.load)t=Android.load()}catch(e){}
+ if(!t){try{t=localStorage.getItem(ANAHTAR)}catch(e){}}
+ if(t){try{S=Object.assign(BOS(),JSON.parse(t))}catch(e){}}}
+function kaydet(){const t=JSON.stringify(S);try{if(window.Android&&Android.save)Android.save(t)}catch(e){}try{localStorage.setItem(ANAHTAR,t)}catch(e){}}
+/* ============ YARDIMCILAR ============ */
+const $=s=>document.querySelector(s);const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=1)=>n==null||isNaN(n)?'–':Number(n).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tl=n=>n==null||isNaN(n)?'–':Number(n).toLocaleString('tr-TR',{maximumFractionDigits:0})+' ₺';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const bugunStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const gun=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const gs=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fark=(a,b)=>Math.round((b-a)/864e5);
+const ekle=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ayGun=(y,m)=>new Date(y,m,0).getDate();
+const tarihTR=s=>{const d=gun(s);return d.getDate()+' '+AYLAR[d.getMonth()]+' '+d.getFullYear()};
+const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').trim();
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function modal(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
+function kapat(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')kapat()});
+function onay(baslik,metin,btn,fn){modal(`<h2>${esc(baslik)}</h2><p>${metin}</p><div class="row" style="margin-top:16px"><button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="red sp" id="onayBtn">${esc(btn)}</button></div>`);
+ $('#onayBtn').onclick=()=>{kapat();fn()}}
+window.geri=()=>{if($('#modal').classList.contains('on')){kapat();return true}if(ekran!=='panel'&&S.kurulum){git('panel');return true}return false};
+function temaUygula(){document.documentElement.dataset.tema=S.tema==='acik'?'acik':'koyu'}
+$('#temaBtn').onclick=()=>{S.tema=S.tema==='acik'?'koyu':'acik';temaUygula();kaydet()};
+/* ============ HESAPLAMA ============ */
+function okumalarSirali(){return [...S.okumalar].sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0)}
+function donem(ref=new Date()){const g=Math.min(28,Math.max(1,+S.okumaGunu||1));let bas=new Date(ref.getFullYear(),ref.getMonth(),g);
+ if(bas>ref)bas=new Date(ref.getFullYear(),ref.getMonth()-1,g);const bit=new Date(bas.getFullYear(),bas.getMonth()+1,g);bas.setHours(0,0,0,0);return{bas,bit,gun:fark(bas,bit)}}
+function limitAralik(bas,bit){let t=0;for(let d=new Date(bas);d<bit;d=ekle(d,1)){const m=d.getMonth()+1;t+=(+S.lim[m]||0)/ayGun(d.getFullYear(),m)}return t}
+function endeksTarihte(d){/* d tarihindeki endeksi okumalar arasından doğrusal tahmin et */
+ const o=okumalarSirali();if(!o.length)return null;const ts=gs(d);
+ let once=null,sonra=null;for(const r of o){if(r.t<=ts)once=r;else{sonra=r;break}}
+ if(once&&once.t===ts)return{e:+once.e,kesin:true};
+ if(once&&sonra){const a=gun(once.t),b=gun(sonra.t);return{e:+once.e+(sonra.e-once.e)*fark(a,d)/fark(a,b),kesin:false}}
+ return null}
+function gunlukSeri(){/* her gün için tahmini tüketim (okumalar arası eşit dağıtım) */
+ const o=okumalarSirali(),m={};for(let i=1;i<o.length;i++){const a=gun(o[i-1].t),b=gun(o[i].t),n=fark(a,b);if(n<=0)continue;const r=(o[i].e-o[i-1].e)/n;
+  for(let k=0;k<n;k++)m[gs(ekle(a,k))]=r}return m}
+function hdd(t){return Math.max(0,18-t)}
+function model(){/* tüketim = a·gün + b·ΣHDD (en küçük kareler); hava verisi yoksa ortalama */
+ const o=okumalarSirali();const H=S.hava&&S.hava.gun||{};const rows=[];
+ for(let i=1;i<o.length;i++){const a=gun(o[i-1].t),b=gun(o[i].t),n=fark(a,b);if(n<=0||n>40)continue;let h=0,ok=true;
+  for(let k=0;k<n;k++){const v=H[gs(ekle(a,k))];if(v==null){ok=false;break}h+=hdd(v)}
+  rows.push({n,h,ok,y:o[i].e-o[i-1].e})}
+ const okR=rows.filter(r=>r.ok);
+ if(okR.length>=3){let s11=0,s12=0,s22=0,t1=0,t2=0;for(const r of okR){s11+=r.n*r.n;s12+=r.n*r.h;s22+=r.h*r.h;t1+=r.n*r.y;t2+=r.h*r.y}
+  const det=s11*s22-s12*s12;if(Math.abs(det)>1e-6){let a=(t1*s22-t2*s12)/det,b=(s11*t2-s12*t1)/det;
+   if(b<0){b=0;a=t1/s11}if(a<0){a=0;b=s22?t2/s22:0}
+   let ss=0,st=0;const my=okR.reduce((x,r)=>x+r.y/r.n,0)/okR.length;for(const r of okR){const p=a*r.n+b*r.h;ss+=(r.y-p)**2;st+=(r.y-my*r.n)**2}
+   return{tip:'hava',a,b,r2:st?Math.max(0,1-ss/st):0,n:okR.length}}}
+ const tot=rows.reduce((x,r)=>x+r.y,0),gn=rows.reduce((x,r)=>x+r.n,0);
+ return gn?{tip:'ort',ort:tot/gn,n:rows.length}:null}
+function gunTahmin(M,d){if(!M)return null;if(M.tip==='ort')return M.ort;const t=S.hava&&S.hava.gun&&S.hava.gun[gs(d)];
+ if(t==null){const v=Object.values(S.hava&&S.hava.gun||{}).slice(-7);const ort=v.length?v.reduce((a,b)=>a+b,0)/v.length:10;return M.a+M.b*hdd(ort)}return M.a+M.b*hdd(t)}
+function durum(){const D=donem(),bugun=new Date();bugun.setHours(0,0,0,0);const o=okumalarSirali();
+ const lim=limitAralik(D.bas,D.bit);const son=o[o.length-1];
+ let basE=endeksTarihte(D.bas),bazNot='';
+ if(!basE&&o.length){const ilk=o.find(r=>gun(r.t)>=D.bas);if(ilk){basE={e:+ilk.e,kesin:false,t:ilk.t};bazNot='Dönem başında okuma yok; ilk okumanız ('+tarihTR(ilk.t)+') başlangıç kabul edildi.'}}
+ const kullan=son&&basE?Math.max(0,son.e-basE.e):0;
+ const sonT=son?gun(son.t):bugun;const kalanGun=Math.max(0,fark(sonT,D.bit));const gecen=Math.max(1,fark(basE&&basE.t?gun(basE.t):D.bas,sonT));
+ const M=model();let tah=null;if(M&&son){tah=kullan;for(let d=new Date(sonT);d<D.bit;d=ekle(d,1))tah+=Math.max(0,gunTahmin(M,d))}
+ const kalanLim=lim-kullan;const izin=kalanGun?kalanLim/kalanGun:0;
+ let renk='g';if(tah!=null){if(tah>lim)renk='r';else if(tah>lim*0.9)renk='y'}else if(kullan>lim)renk='r';
+ const t=tah??kullan;const fatura=t<=lim?t*S.fiyat.k1:t*S.fiyat.k2;
+ /* anormallik: son aralık modele göre çok yüksekse */
+ let anor=null;if(M&&o.length>=2){const a=o[o.length-2],b=o[o.length-1],n=fark(gun(a.t),gun(b.t));if(n>0&&n<=7){let p=0;for(let k=0;k<n;k++)p+=gunTahmin(M,ekle(gun(a.t),k));
+  const g=(b.e-a.e)/n,pg=p/n;if(g>pg*1.6&&g-pg>1.5)anor={g,pg}}}
+ return{D,lim,kullan,tah,kalanGun,izin,renk,fatura,M,anor,bazNot,son,gecen,ortGun:kullan/gecen}}
+/* ============ HAVA (Open-Meteo, ücretsiz) ============ */
+async function havaGetir(zorla){if(S.lat==null)return;const sim=Date.now();if(!zorla&&S.hava&&sim-S.hava.t<3*3600e3)return;
+ try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&daily=temperature_2m_mean,temperature_2m_min&current=temperature_2m&past_days=92&forecast_days=16&timezone=Europe%2FIstanbul`;
+  const r=await fetch(u);const j=await r.json();const g={},mn={};j.daily.time.forEach((t,i)=>{if(j.daily.temperature_2m_mean[i]!=null)g[t]=j.daily.temperature_2m_mean[i];mn[t]=j.daily.temperature_2m_min[i]});
+  S.hava={t:sim,gun:g,min:mn,simdi:j.current&&j.current.temperature_2m};kaydet();if(ekran==='panel')ciz()}catch(e){}}
+async function ilKoordinat(ad){try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=tr&name='+encodeURIComponent(ad));const j=await r.json();
+ const x=(j.results||[]).find(z=>z.country_code==='TR')||null;if(x){S.lat=x.latitude;S.lon=x.longitude}}catch(e){}}
+/* ============ GEMINI (isteğe bağlı) ============ */
+async function gemini(parts,json){if(!S.gem)throw new Error('anahtar');
+ const body={contents:[{parts}],generationConfig:json?{responseMimeType:'application/json',temperature:0.1}:{temperature:0.5}};
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(S.gem),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json();if(j.error)throw new Error(j.error.message);const t=(j.candidates&&j.candidates[0].content.parts.map(p=>p.text||'').join(''))||'';
+ return json?JSON.parse(t.replace(/^```json|```$/g,'')):t}
+const b64=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
+/* ============ OCR (anahtar yoksa cihaz içi Tesseract) ============ */
+let ocrW=null;
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('yüklenemedi: '+src));document.head.appendChild(s)});
+async function blobUrl(p,t){const r=await fetch(p);return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:t}))}
+async function ocrIsci(){if(ocrW)return ocrW;
+ if(location.host==='app.kombi'){/* Android: tamamen internetsiz */
+  if(!window.Tesseract)await loadScript('tess/tesseract.min.js');const js='application/javascript';
+  const [wk,core,lang]=await Promise.all([blobUrl('tess/worker.min.js',js),blobUrl('tess/tesseract-core-lstm.wasm.js',js),blobUrl('tess/eng-traineddata.bin','application/octet-stream')]);
+  const shim='const __of=self.fetch.bind(self);self.fetch=(u,o)=>String(u).indexOf("eng.traineddata")>=0?__of("'+lang+'"):__of(u,o);\nimportScripts("'+wk+'");';
+  const wp=URL.createObjectURL(new Blob([shim],{type:js}));
+  ocrW=await Tesseract.createWorker('eng',1,{workerPath:wp,workerBlobURL:false,corePath:core+'#core.js',langPath:location.origin+'/tess',gzip:true,cacheMethod:'none'});
+ }else{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');ocrW=await Tesseract.createWorker('eng')}
+ await ocrW.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});return ocrW}
+function hazirla(src){const H=160,sc=H/src.height,W=Math.round(src.width*sc);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0,W,H);
+ const d=x.getImageData(0,0,W,H),p=d.data;let mn=255,mx=0;for(let i=0;i<p.length;i+=4){const v=Math.min(p[i],p[i+1],p[i+2]);p[i]=v;if(v<mn)mn=v;if(v>mx)mx=v}
+ const k=255/Math.max(1,mx-mn);let s=0;for(let i=0;i<p.length;i+=4){s+=(p[i]-mn)*k}const ort=s/(p.length/4);
+ for(let i=0;i<p.length;i+=4){const v=(p[i]-mn)*k;const b=v>ort?255:0;p[i]=p[i+1]=p[i+2]=b}
+ /* koyu zeminli sayaçlarda tersle */let siyah=0;for(let i=0;i<p.length;i+=4)if(!p[i])siyah++;if(siyah>p.length/8){for(let i=0;i<p.length;i+=4){p[i]=p[i+1]=p[i+2]=255-p[i]}}
+ x.putImageData(d,0,0);return c}
+async function sayacOku(canvas){/* önce yapay zekâ (Gemini görüntü tanıma), yoksa cihaz içi OCR */
+ if(S.gem){const data=canvas.toDataURL('image/jpeg',0.85).split(',')[1];
+  const j=await gemini([{text:'Bu bir doğalgaz sayacı fotoğrafı. Sayacın endeksini (m³, tam sayı kısmı, genelde siyah zeminli haneler; kırmızı ondalık haneleri dahil etme) oku. Sadece JSON ver: {"endeks": sayı, "guven": 0-1}'},{inline_data:{mime_type:'image/jpeg',data}}],true);
+  return{e:+j.endeks,kaynak:'Yapay zekâ (Gemini)',guven:j.guven}}
+ const w=await ocrIsci();const c=hazirla(canvas);const r=await w.recognize(c);const t=(r.data.text||'').replace(/\D/g,'');
+ if(!t)throw new Error('Rakam okunamadı');return{e:+t,kaynak:'Cihaz içi okuma',guven:r.data.confidence/100}}
+/* ============ EKRANLAR ============ */
+let ekran='panel';
+function git(s){ekran=s;document.querySelectorAll('nav.alt button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));ciz();window.scrollTo(0,0)}
+document.querySelectorAll('nav.alt button').forEach(b=>b.onclick=()=>git(b.dataset.s));
+function ciz(){$('#nav').classList.toggle('hidden',!S.kurulum);if(!S.kurulum)return sihirbaz();({panel,okuma,fatura,kombi,ayar})[ekran]()}
+/* ---------- Kurulum sihirbazı ---------- */
+let W={adim:0};
+function sihirbaz(){const a=W.adim;const dots=`<div class="dots">${[0,1,2,3].map(i=>`<i class="${i<=a?'on':''}"></i>`).join('')}</div>`;
+ if(a===0){app.innerHTML=`<div class="card hero"><h1 style="font-size:1.6rem">Hoş geldiniz 👋</h1><p class="mut">Kombi Takip, doğalgaz sayacınızı takip eder, ilinizin <b>kademe sınırını</b> aşıp aşmayacağınızı hava durumuna göre önceden tahmin eder ve tasarruf önerileri verir.</p></div>
+  <div class="card">${dots}<h3>Nasıl çalışır?</h3><div class="list">
+  <div class="it"><div class="ico">📷</div><div>Sayacınızı her gün (ya da birkaç günde bir) <b>fotoğrafla</b> veya <b>elle</b> girin.</div></div>
+  <div class="it"><div class="ico">🌡️</div><div>Yapay zekâ tüketiminizi <b>dış sıcaklıkla</b> ilişkilendirip ay sonunu tahmin eder.</div></div>
+  <div class="it"><div class="ico">⚠️</div><div>Kademe-2'ye düşme riski varsa sizi <b>önceden uyarır</b>, günlük ne kadar kullanabileceğinizi söyler.</div></div>
+  <div class="it"><div class="ico">🔒</div><div>Verileriniz <b>yalnızca bu cihazda</b> saklanır. Hesap, sunucu yok.</div></div></div>
+  <button class="grad block" style="margin-top:14px" onclick="W.adim=1;sihirbaz()">Başlayalım</button></div>`;return}
+ if(a===1){app.innerHTML=`<div class="card">${dots}<div class="wiz-step">Adım 1 / 3</div><h2>Hangi ildesiniz?</h2><p class="mut small">Kademe sınırları ile hava durumu ile ilinize göre belirlenir.</p>
+  <button class="ghost block" id="konumBtn">📍 Konumumdan bul</button>
+  <label for="ilSec">ya da listeden seçin</label><select id="ilSec"><option value="">İl seçin…</option>${IL_NA.map(i=>`<option ${W.il===i.ad?'selected':''}>${i.ad}</option>`).join('')}</select>
+  <label for="okG">Fatura okuma günü (dağıtım şirketinin sayacı okuduğu gün)</label><input id="okG" type="number" min="1" max="28" value="${W.okG||S.okumaGunu||1}" inputmode="numeric">
+  <p class="small mut">Faturanızdaki "ilk okuma / son okuma" tarihindeki gün. Bilmiyorsanız 1 bırakın, sonra değiştirebilirsiniz.</p>
+  <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=0;sihirbaz()">Geri</button><button class="grad sp" id="ileri1">İleri</button></div></div>`;
+  $('#konumBtn').onclick=konumBul;$('#ileri1').onclick=()=>{const il=$('#ilSec').value;if(!il)return toast('Lütfen ilinizi seçin');W.il=il;W.okG=Math.min(28,Math.max(1,+$('#okG').value||1));W.adim=2;sihirbaz()};return}
+ if(a===2){const P=W.profil||'duz';const opt=(k,t,d)=>`<button class="opt ${P===k?'on':''}" data-p="${k}"><span style="font-size:1.6rem">${t[0]}</span><span><b>${t[1]}</b><span class="small mut">${d}</span></span></button>`;
+  app.innerHTML=`<div class="card">${dots}<div class="wiz-step">Adım 2 / 3</div><h2>Kombinizi nasıl kullanıyorsunuz?</h2><div class="seg">
+  ${opt('duz',['🔥','Düz kombi (termostat yok)'],'Kombiyi açıp kapatıyorum, ısıyı kombinin üzerindeki düğmeden ayarlıyorum. En yaygın kullanım.')}
+  ${opt('termo',['🌡️','Oda termostatı var'],'Termostatta bir derece ayarlı (örn. 22 °C), saat programı yok.')}
+  ${opt('prog',['🕒','Programlı termostat'],'Günün saatlerine göre farklı sıcaklık (P1–P4 gibi programlar) ayarlayabiliyorum.')}
+  </div><div id="termoAlan" class="${P==='duz'?'hidden':''}"><label for="tDer">Termostat sıcaklığı (°C)</label><input id="tDer" type="number" step="0.5" value="${W.termo||22}" inputmode="decimal"></div>
+  <p class="small mut">Emin değilseniz "Düz kombi" seçin; Ayarlar'dan sonra değiştirebilirsiniz.</p>
+  <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=1;sihirbaz()">Geri</button><button class="grad sp" id="ileri2">İleri</button></div></div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{W.profil=b.dataset.p;W.termo=+($('#tDer').value)||22;sihirbaz()});
+  $('#ileri2').onclick=()=>{W.profil=W.profil||'duz';W.termo=+$('#tDer').value||22;W.adim=3;sihirbaz()};return}
+ if(a===3){app.innerHTML=`<div class="card">${dots}<div class="wiz-step">Adım 3 / 3</div><h2>İlk sayaç okuması</h2><p class="mut small">Sayacınızdaki siyah zeminli rakamlar (m³). Kırmızı ondalık haneleri yazmanıza gerek yok.</p>
+  <label for="ilkE">Sayaç endeksi</label><input id="ilkE" type="number" inputmode="decimal" placeholder="örn. 12345" value="${W.e||''}">
+  <label for="ilkT">Tarih</label><input id="ilkT" type="date" value="${bugunStr()}">
+  <p class="small mut">Fotoğrafla okumayı kurulumdan sonra "Okumalar" bölümünde kullanabilirsiniz.</p>
+  <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=2;sihirbaz()">Geri</button><button class="grad sp" id="bitir">Kurulumu bitir</button></div>
+  <button class="ghost block" style="margin-top:10px" id="atla">Şimdilik atla</button></div>`;
+  const bitir=async ilk=>{S.il=W.il;S.okumaGunu=W.okG;S.profil=W.profil||'duz';S.termo=W.termo||22;const L=ilLimitleri(S.il);S.lim=L.L;S.limK=L.K;
+   if(ilk){const e=+$('#ilkE').value;if(!(e>0))return toast('Endeks girin ya da "Şimdilik atla"ya dokunun');S.okumalar.push({id:uid(),t:$('#ilkT').value||bugunStr(),e,k:'elle'})}
+   S.kurulum=true;if(S.lat==null)await ilKoordinat(S.il);kaydet();git('panel');havaGetir(true)};
+  $('#bitir').onclick=()=>bitir(true);$('#atla').onclick=()=>bitir(false)}}
+async function konumBul(){if(!navigator.geolocation)return toast('Cihaz konum desteklemiyor');toast('Konum alınıyor…');
+ navigator.geolocation.getCurrentPosition(async p=>{S.lat=+p.coords.latitude.toFixed(3);S.lon=+p.coords.longitude.toFixed(3);
+  try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${S.lat}&longitude=${S.lon}&localityLanguage=tr`);const j=await r.json();
+   const ad=norm((j.principalSubdivision||'').replace(/\s*(ili|province)$/i,''));const il=IL_NA.find(i=>norm(i.ad)===ad);
+   if(il){W.il=il.ad;sihirbaz();toast('İliniz: '+il.ad)}else toast('İl bulunamadı, listeden seçin')}catch(e){toast('İl bulunamadı, listeden seçin')}},
+  ()=>toast('Konum izni verilmedi, listeden seçin'),{timeout:12000})}
+/* ---------- Panel ---------- */
+function halka(oran,renk){const R=88,C=2*Math.PI*R,o=Math.min(1,Math.max(0,oran));const col={g:'#22c55e',y:'#facc15',r:'#ef4444'}[renk];
+ return `<svg viewBox="0 0 210 210" width="210" height="210"><circle cx="105" cy="105" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>
+ <circle cx="105" cy="105" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C*o} ${C}" transform="rotate(-90 105 105)" style="transition:stroke-dasharray .8s"/></svg>`}
+function oneriler(d){const L=[];const soguk=S.hava&&S.hava.min?Object.entries(S.hava.min).filter(([t])=>t>bugunStr()).slice(0,3).map(x=>x[1]):[];const minSoguk=soguk.length?Math.min(...soguk):null;
+ if(d.renk==='r')L.push('Bu hızla <b>Kademe-2</b>\'ye geçiyorsunuz. O zaman ayın <b>tüm</b> tüketimi yüksek fiyattan yazılır; birkaç gün tüketimi kısmak büyük fark yaratır.');
+ if(S.profil==='duz'){L.push('Kombinin <b>kalorifer suyu sıcaklığını</b> 70–80 yerine 55–60 dereceye indirin; yoğuşmalı kombilerde verim belirgin artar.');
+  L.push('Evde kimse yokken ya da gece kombiyi <b>tamamen kapatmak yerine</b> düşük kademede bırakın; ev soğuyunca yeniden ısıtmak daha çok yakar.');
+  L.push('Kullanılmayan odaların <b>radyatör vanalarını</b> kısın, kapılarını kapalı tutun.')}
+ else if(S.profil==='termo'){L.push(`Termostat şu an <b>${f(S.termo,1)} °C</b>. Her 1 °C düşüş tüketimi kabaca <b>%6</b> azaltır; ${f(S.termo-1,1)} °C deneyin.`);
+  L.push('Termostatı radyatör, güneş ve kapı yanından uzak, iç duvarda tutun; yanlış yerdeki termostat gereksiz çalıştırır.')}
+ else{L.push('Programınızda <b>evde olmadığınız</b> saatleri 2–3 °C düşük ayarlayın; dönmeden 30–60 dk önce ısınmaya başlasın.');
+  L.push('Gece programını yatmadan 30 dk önce başlatın; uyurken 18–19 °C yeterlidir.')}
+ if(minSoguk!=null&&minSoguk<0)L.push(`Önümüzdeki günlerde gece sıcaklığı <b>${f(minSoguk,0)} °C</b>'ye düşüyor; tüketim artacak. Perdeleri akşam kapatın, kapı/pencere altlarını kontrol edin.`);
+ return L}
+function panel(){const d=durum();const o=S.okumalar.length;const oran=d.lim?d.kullan/d.lim:0;
+ const pill={g:'<span class="pill g">Güvende</span>',y:'<span class="pill y">Sınıra yakın</span>',r:'<span class="pill r">Kademe-2 riski</span>'}[d.renk];
+ const seri=gunlukSeri();const gunler=[];for(let i=29;i>=0;i--){const g=gs(ekle(new Date(),-i));gunler.push(seri[g]??null)}
+ const mx=Math.max(1,...gunler.filter(x=>x!=null),d.lim/d.D.gun*1.2);const limG=d.lim/d.D.gun;
+ const hv=S.hava&&S.hava.simdi!=null?`<span class="pill">🌡️ ${esc(S.il)} ${f(S.hava.simdi,0)} °C</span>`:'';
+ app.innerHTML=`
+ <div class="card"><div class="row"><h2 style="margin:0">Bu dönem</h2><div class="sp"></div>${hv}</div>
+  <p class="small mut" style="margin:4px 0 0">${tarihTR(gs(d.D.bas))} – ${tarihTR(gs(ekle(d.D.bit,-1)))} · ${esc(S.il)} kademe sınırı <b class="num">${f(d.lim,0)} m³</b></p>
+  <div class="ring">${halka(oran,d.renk)}<div class="c"><b>${f(d.kullan,1)}</b><span>m³ kullanıldı</span><span style="margin-top:6px">${pill}</span></div></div>
+  ${o<2?`<div class="info">Tahmin için en az <b>2 okuma</b> gerekiyor. Sayacınızı birkaç gün üst üste girin; yapay zekâ tahmini ${o?'yarın':'ilk okumalardan sonra'} başlar.</div>`:''}
+  ${d.bazNot?`<p class="small mut">${esc(d.bazNot)}</p>`:''}
+  <div class="g2" style="margin-top:12px">
+   <div class="stat"><div class="k">Günlük ortalama</div><div class="v">${f(d.ortGun,1)} <small>m³</small></div></div>
+   <div class="stat"><div class="k">Kademe-1'de kalmak için günde en çok</div><div class="v" style="color:${d.izin<d.ortGun?'var(--red)':'inherit'}">${d.kalanGun?f(Math.max(0,d.izin),1):'–'} <small>m³</small></div></div>
+   <div class="stat"><div class="k">Kalan gün</div><div class="v">${d.kalanGun}</div></div>
+   <div class="stat"><div class="k">Kalan hak</div><div class="v">${f(Math.max(0,d.lim-d.kullan),0)} <small>m³</small></div></div>
+  </div></div>
+ <div class="card ai"><h2><span class="tag-ai">YAPAY ZEKÂ</span> Ay sonu tahmini</h2>
+  ${d.tah!=null?`<div class="g2"><div class="stat"><div class="k">Tahmini dönem tüketimi</div><div class="v">${f(d.tah,0)} <small>m³</small></div></div>
+  <div class="stat"><div class="k">Tahmini fatura (${d.tah<=d.lim?'Kademe-1':'Kademe-2'})</div><div class="v">${tl(d.fatura)}</div></div></div>
+  <p class="small mut">${d.M.tip==='hava'?`Model, tüketiminizi dış sıcaklıkla ilişkilendiriyor (${d.M.n} ölçüm, uyum %${f(d.M.r2*100,0)}). Günlük taban ${f(d.M.a,1)} m³ + her soğuk derece başına ${f(d.M.b,2)} m³. Önümüzdeki 16 günün hava tahmini kullanıldı.`:`Şimdilik ortalamaya göre tahmin ediliyor. Birkaç okuma daha girildikçe model hava durumunu da hesaba katacak.`}</p>
+  ${d.tah>d.lim?`<div class="warn">Kademe sınırını yaklaşık <b>${f(d.tah-d.lim,0)} m³</b> aşmanız bekleniyor. Aşarsanız fatura farkı yaklaşık <b>${tl(d.tah*(S.fiyat.k2-S.fiyat.k1))}</b>.</div>`:''}`
+  :'<p class="mut">Tahmin için okuma bekleniyor.</p>'}
+  ${d.anor?`<div class="warn" style="margin-top:10px">⚠️ <b>Olağandışı tüketim:</b> Son günlerde günde ${f(d.anor.g,1)} m³ harcadınız; hava koşullarına göre beklenen ${f(d.anor.pg,1)} m³. Açık pencere, kaçak ya da ayar değişikliği olabilir.</div>`:''}
+ </div>
+ <div class="card"><div class="row"><h2 style="margin:0">Son 30 gün</h2><div class="sp"></div><span class="small mut">kesikli çizgi: günlük sınır payı</span></div>
+  <div class="bars">${gunler.map(v=>`<i class="${v!=null&&v>limG?'r':''}" style="height:${v==null?0:Math.max(2,v/mx*100)}%" title="${v==null?'veri yok':f(v,1)+' m³'}"></i>`).join('')}<div class="lim-line" style="bottom:${limG/mx*100}%"></div></div></div>
+ <div class="card"><h2>💡 Öneriler</h2><div class="list">${oneriler(d).map(t=>`<div class="it"><div>${t}</div></div>`).join('')}</div>
+  <button class="ghost block" style="margin-top:10px" id="koc">✨ Yapay zekâ koçuna sor</button><div id="kocCevap"></div></div>
+ <button class="grad block" onclick="okumaEkle()">＋ Sayaç oku</button>`;
+ $('#koc').onclick=()=>koc(d)}
+async function koc(d){const el=$('#kocCevap');if(!S.gem){el.innerHTML='<p class="small mut" style="margin-top:10px">Kişisel yapay zekâ önerileri için Ayarlar → Yapay zekâ bölümünden ücretsiz bir Gemini API anahtarı ekleyin. Anahtar olmadan da yukarıdaki öneriler ve tahminler çalışır.</p>';return}
+ el.innerHTML='<p class="mut">Düşünüyor…</p>';
+ const ozet={il:S.il,profil:{duz:'termostatsız düz kombi',termo:'oda termostatlı',prog:'programlı termostatlı'}[S.profil],termostat:S.profil!=='duz'?S.termo:null,program:S.profil==='prog'?S.program:null,
+  donem_limit_m3:+d.lim.toFixed(0),kullanilan_m3:+d.kullan.toFixed(1),kalan_gun:d.kalanGun,tahmini_toplam_m3:d.tah&&+d.tah.toFixed(0),gunluk_ort:+d.ortGun.toFixed(1),
+  son_ayar_notlari:S.gunluk.slice(-5).map(g=>g.t+': '+g.not),simdi_sicaklik:S.hava&&S.hava.simdi};
+ try{const t=await gemini([{text:'Sen Türkiye\'de evlerde doğalgaz tasarrufu konusunda uzman, sıcak ve kısa konuşan bir asistansın. Aşağıdaki verilere göre bu haneye özel en fazla 4 madde, somut ve uygulanabilir Türkçe öneri ver. Kademe-2 riski varsa önce onu ele al. Güvenliği riske atan (kombiyi tamamen kapatıp boruları dondurma gibi) öneri verme. Madde işaretli düz metin yaz.\n'+JSON.stringify(ozet)}]);
+  el.innerHTML=`<div class="info" style="margin-top:10px;white-space:pre-wrap">${esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`}catch(e){el.innerHTML=`<p class="small" style="color:var(--red)">Yapay zekâya ulaşılamadı: ${esc(e.message)}</p>`}}
+/* ---------- Okumalar ---------- */
+function okuma(){const o=okumalarSirali().reverse();
+ app.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Sayaç okumaları</h2><div class="sp"></div><span class="pill">${o.length} kayıt</span></div>
+  <p class="small mut">Her gün aynı saatte okumak en isabetli sonucu verir. Kayda dokunarak düzenleyebilir veya silebilirsiniz.</p>
+  <div class="grid2"><button class="grad" onclick="kamera()">📷 Fotoğrafla oku</button><button class="ghost" onclick="okumaEkle()">⌨️ Elle gir</button></div></div>
+  <div class="card list">${o.length?o.map((r,i)=>{const prev=o[i+1];const g=prev?fark(gun(prev.t),gun(r.t)):0;const dlt=prev?r.e-prev.e:null;
+   return `<div class="it" onclick="okumaEkle('${r.id}')" style="cursor:pointer"><div class="ico">${r.k==='kamera'?'📷':'⌨️'}</div><div class="sp"><b class="num">${f(r.e,r.e%1?2:0)} m³</b><div class="small mut">${tarihTR(r.t)}${r.not?' · '+esc(r.not):''}</div></div>
+   <div style="text-align:right">${dlt!=null?`<b class="num">+${f(dlt,1)}</b><div class="small mut">${g} gün · ${f(g?dlt/g:0,1)}/gün</div>`:'<span class="small mut">ilk kayıt</span>'}</div></div>`}).join(''):'<p class="mut">Henüz okuma yok.</p>'}</div>`}
+function okumaEkle(id,on){const r=id?S.okumalar.find(x=>x.id===id):null;const v=on||r||{};
+ modal(`<h2>${r?'Okumayı düzenle':'Yeni okuma'}</h2>
+ <label for="mE">Sayaç endeksi (m³)</label><input id="mE" type="number" inputmode="decimal" step="0.001" value="${v.e??''}" placeholder="örn. 12345">
+ <label for="mT">Tarih</label><input id="mT" type="date" value="${v.t||bugunStr()}">
+ <label for="mN">Not (isteğe bağlı)</label><input id="mN" value="${esc(v.not||'')}" placeholder="örn. misafir vardı">
+ ${on&&on.kaynak?`<p class="small mut">Okuyan: ${esc(on.kaynak)}${on.guven!=null?' · güven %'+f(on.guven*100,0):''}. Lütfen sayaçla karşılaştırıp onaylayın.</p>`:''}
+ <div class="row" style="margin-top:16px">${r?`<button class="red sp" id="mSil">Sil</button>`:''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="mKay">Kaydet</button></div>`);
+ setTimeout(()=>$('#mE').focus(),50);
+ $('#mKay').onclick=()=>{const e=+$('#mE').value,t=$('#mT').value;if(!(e>0)||!t)return toast('Endeks ve tarih gerekli');
+  const o=okumalarSirali().filter(x=>!r||x.id!==r.id);const once=o.filter(x=>x.t<t).pop(),sonra=o.find(x=>x.t>t);
+  if(o.some(x=>x.t===t))return toast('Bu tarihte zaten bir okuma var; onu düzenleyin');
+  if((once&&e<once.e)||(sonra&&e>sonra.e))return toast('Endeks önceki okumadan küçük olamaz; rakamları kontrol edin');
+  if(once&&(e-once.e)/Math.max(1,fark(gun(once.t),gun(t)))>60)return toast('Günlük 60 m³ üstü tüketim görünüyor; rakamları kontrol edin');
+  if(r){Object.assign(r,{e,t,not:$('#mN').value.trim()})}else S.okumalar.push({id:uid(),e,t,not:$('#mN').value.trim(),k:on&&on.kaynak?'kamera':'elle'});
+  kaydet();kapat();toast('Kaydedildi');ciz()};
+ if(r)$('#mSil').onclick=()=>onay('Okuma silinsin mi?',`${tarihTR(r.t)} tarihli ${f(r.e,0)} m³ okuması silinecek.`,'Sil',()=>{S.okumalar=S.okumalar.filter(x=>x.id!==r.id);kaydet();toast('Silindi');ciz()})}
+let akis=null;
+async function kamera(){modal(`<h2>📷 Sayacı okut</h2><p class="small mut">Rakamları çerçeveye yatay olarak sığdırın, yansıma olmamasına dikkat edin.</p>
+ <div style="position:relative"><video id="vid" playsinline autoplay muted></video><div style="position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid #22d3ee;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div>
+ <div class="row" style="margin-top:12px"><button class="ghost sp" id="kKap">Kapat</button><button class="ghost sp" id="kGal">🖼️ Galeriden</button><button class="grad sp" id="kCek">Çek ve oku</button></div><p id="kDur" class="small mut"></p>`);
+ const kapatK=()=>{if(akis){akis.getTracks().forEach(t=>t.stop());akis=null}};
+ $('#kKap').onclick=()=>{kapatK();kapat()};
+ $('#kGal').onclick=()=>{dosyaSec('image/*',async file=>{const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);kapatK();oku(c,true)})};
+ try{akis=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});$('#vid').srcObject=akis}catch(e){$('#kDur').textContent='Kamera açılamadı; galeriden fotoğraf seçebilir ya da elle girebilirsiniz.'}
+ $('#kCek').onclick=()=>{const v=$('#vid');if(!v.videoWidth)return;const W=v.videoWidth,H=v.videoHeight;const c=document.createElement('canvas');
+  const x0=W*0.08,y0=H*0.38,w=W*0.84,h=H*0.24;c.width=w;c.height=h;c.getContext('2d').drawImage(v,x0,y0,w,h,0,0,w,h);kapatK();oku(c,false)};
+ async function oku(c,tam){$('#sheet').innerHTML=`<h2>Okunuyor…</h2><p class="mut">${S.gem?'Yapay zekâ görüntüyü inceliyor.':'Cihaz içi okuma motoru çalışıyor (ilk seferde biraz sürebilir).'}</p>`;
+  try{const r=await sayacOku(c);okumaEkle(null,{e:r.e,t:bugunStr(),kaynak:r.kaynak,guven:r.guven})}catch(e){toast('Okunamadı, elle girin');okumaEkle()}}}
+function dosyaSec(accept,fn){const i=$('#dosya');i.value='';i.accept=accept;i.onchange=()=>{if(i.files[0])fn(i.files[0])};i.click()}
+/* ---------- Faturalar ---------- */
+function fatura(){const F=[...S.faturalar].sort((a,b)=>a.bit<b.bit?1:-1);
+ app.innerHTML=`<div class="card"><h2>Faturalar</h2><p class="small mut">Faturanızı yükleyin; tutar ve tüketim okunur, birim fiyatlar buna göre güncellenir. ${S.gem?'':'(Otomatik okuma için Ayarlar\'dan Gemini anahtarı ekleyin; yoksa bilgileri elle girersiniz.)'}</p>
+  <div class="grid2"><button class="grad" id="fYuk">📄 Fatura yükle</button><button class="ghost" onclick="faturaEkle()">⌨️ Elle gir</button></div>
+  <p class="small mut" style="margin-top:10px">Güncel birim fiyat: Kademe-1 <b>${f(S.fiyat.k1,2)} ₺/m³</b>, Kademe-2 <b>${f(S.fiyat.k2,2)} ₺/m³</b> <span class="pill">${S.fiyat.kaynak==='fatura'?'faturadan':'tahmini'}</span></p></div>
+  <div class="card list">${F.length?F.map(x=>`<div class="it" style="cursor:pointer" onclick="faturaEkle('${x.id}')"><div class="ico">📄</div><div class="sp"><b>${tarihTR(x.bas)} – ${tarihTR(x.bit)}</b><div class="small mut">${f(x.m3,1)} m³ · ${f(x.tutar/x.m3,2)} ₺/m³${x.not?' · '+esc(x.not):''}</div></div><b class="num">${tl(x.tutar)}</b></div>`).join(''):'<p class="mut">Henüz fatura yok.</p>'}</div>
+  ${F.length>=2?`<div class="card"><h3>Fatura geçmişi</h3><div class="bars" style="height:120px">${F.slice(0,12).reverse().map(x=>`<i style="height:${x.tutar/Math.max(...F.map(z=>z.tutar))*100}%" title="${tl(x.tutar)}"></i>`).join('')}</div></div>`:''}`;
+ $('#fYuk').onclick=()=>dosyaSec('application/pdf,image/*',async file=>{if(!S.gem){toast('Otomatik okuma için anahtar gerekli; elle girin');return faturaEkle()}
+  modal('<h2>Fatura okunuyor…</h2><p class="mut">Yapay zekâ faturadaki dönem, tüketim ve tutarı çıkarıyor. Kimlik ve adres bilgileri kaydedilmez.</p>');
+  try{const data=await b64(file);const j=await gemini([{text:'Bu bir Türkiye doğalgaz faturası. Sadece şu alanları JSON olarak ver, kişisel bilgi (ad, adres, abone no) VERME: {"ilk_okuma":"YYYY-MM-DD","son_okuma":"YYYY-MM-DD","tuketim_m3":sayı (Sm3 veya m3 tüketim),"toplam_tutar":sayı (ödenecek TL),"kademe":"1" veya "2" veya "bilinmiyor"}'},{inline_data:{mime_type:file.type||'application/pdf',data}}],true);
+   faturaEkle(null,{bas:j.ilk_okuma,bit:j.son_okuma,m3:j.tuketim_m3,tutar:j.toplam_tutar,kademe:j.kademe,ai:true})}catch(e){toast('Okunamadı, elle girin');faturaEkle()}})}
+function faturaEkle(id,on){const r=id?S.faturalar.find(x=>x.id===id):null;const v=on||r||{};
+ modal(`<h2>${r?'Faturayı düzenle':'Fatura bilgileri'}</h2>${on&&on.ai?'<p class="small mut">Yapay zekâ okudu; lütfen faturayla karşılaştırıp onaylayın.</p>':''}
+ <div class="grid2"><div><label for="fB">İlk okuma</label><input id="fB" type="date" value="${v.bas||''}"></div><div><label for="fS">Son okuma</label><input id="fS" type="date" value="${v.bit||''}"></div></div>
+ <div class="grid2"><div><label for="fM">Tüketim (m³)</label><input id="fM" type="number" step="0.01" inputmode="decimal" value="${v.m3??''}"></div><div><label for="fT">Toplam tutar (₺)</label><input id="fT" type="number" step="0.01" inputmode="decimal" value="${v.tutar??''}"></div></div>
+ <label for="fK">Bu faturanın kademesi</label><select id="fK"><option value="1" ${v.kademe=='1'?'selected':''}>Kademe-1</option><option value="2" ${v.kademe=='2'?'selected':''}>Kademe-2</option><option value="0" ${!v.kademe||v.kademe==='bilinmiyor'||v.kademe=='0'?'selected':''}>Bilmiyorum</option></select>
+ <label for="fN">Not</label><input id="fN" value="${esc(v.not||'')}">
+ <div class="row" style="margin-top:16px">${r?'<button class="red sp" id="fSil">Sil</button>':''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="fKay">Kaydet</button></div>`);
+ $('#fKay').onclick=()=>{const x={bas:$('#fB').value,bit:$('#fS').value,m3:+$('#fM').value,tutar:+$('#fT').value,kademe:$('#fK').value,not:$('#fN').value.trim()};
+  if(!x.bas||!x.bit||!(x.m3>0)||!(x.tutar>0))return toast('Tarihler, tüketim ve tutar gerekli');
+  if(r)Object.assign(r,x);else S.faturalar.push({id:uid(),...x});
+  const bf=x.tutar/x.m3;const oran=18/10.625;/* BOTAŞ K2/K1 toptan oranı */
+  if(x.kademe==='1'){S.fiyat={k1:+bf.toFixed(2),k2:+(bf*oran).toFixed(2),kaynak:'fatura'}}else if(x.kademe==='2'){S.fiyat={k1:+(bf/oran).toFixed(2),k2:+bf.toFixed(2),kaynak:'fatura'}}
+  kaydet();kapat();toast('Fatura kaydedildi');ciz()};
+ if(r)$('#fSil').onclick=()=>onay('Fatura silinsin mi?',`${tarihTR(r.bas)} – ${tarihTR(r.bit)} dönemi faturası silinecek.`,'Sil',()=>{S.faturalar=S.faturalar.filter(z=>z.id!==r.id);kaydet();toast('Silindi');ciz()})}
+/* ---------- Kombi ---------- */
+function kombi(){const P=S.profil;const ad={duz:'Düz kombi (termostatsız)',termo:'Oda termostatlı',prog:'Programlı termostat'}[P];
+ app.innerHTML=`<div class="card"><h2>Kombim</h2><div class="row"><span class="pill">${ad}</span><div class="sp"></div><button class="ghost sm" onclick="profilDegis()">Değiştir</button></div>
+ ${P!=='duz'?`<label for="kT">Termostat sıcaklığı (°C)</label><div class="row"><input id="kT" type="number" step="0.5" value="${S.termo}" style="flex:1"><button class="sm" id="kTk">Kaydet</button></div>`:''}</div>
+ ${P==='duz'?`<div class="card"><h3>Düz kombide tasarruf</h3><div class="list">
+  <div class="it"><div class="ico">🌡️</div><div><b>Kalorifer suyu sıcaklığı:</b> Kombinin radyatör düğmesini orta seviyeye (yaklaşık 55–60 °C) alın. Çok soğuk günlerde biraz artırın.</div></div>
+  <div class="it"><div class="ico">🚿</div><div><b>Sıcak su:</b> Kullanım suyunu 45–50 °C'de tutun; daha sıcağı soğuk suyla karıştırıp boşa harcanır.</div></div>
+  <div class="it"><div class="ico">🌙</div><div><b>Gece ve dışarıdayken:</b> Kapatmak yerine düğmeyi kısın. Isı tamamen kaçınca yeniden ısıtmak daha pahalıdır.</div></div>
+  <div class="it"><div class="ico">🔧</div><div><b>Bakım:</b> Yılda bir bakım ve radyatörlerin havasının alınması tüketimi %5–10 düşürebilir.</div></div>
+  <div class="it"><div class="ico">🧭</div><div><b>Oda termostatı düşünüyor musunuz?</b> Kablosuz bir oda termostatı, kombiyi sadece gerektiğinde çalıştırarak belirgin tasarruf sağlar.</div></div></div></div>`:''}
+ ${P==='prog'?`<div class="card"><h3>Termostat programı <span class="pill">isteğe bağlı</span></h3>
+  <details class="info" style="margin-bottom:12px"><summary>P0, P1… programları ne işe yarar?</summary><p>Programlı termostatlar günü dilimlere ayırır ve her dilime ayrı sıcaklık verir. Markaya göre adı değişir (P0–P4, Konfor/Ekonomi, Sabah/Akşam gibi). Örnek bir gün:</p>
+  <p>• <b>06:00</b> uyanış 21 °C · <b>08:30</b> evden çıkış 18 °C · <b>17:00</b> dönüş 21,5 °C · <b>23:00</b> gece 19 °C</p><p>Kural basit: evde ve uyanıkken konfor, uyurken ve dışarıdayken 2–3 °C düşük. Kendi programınızı buraya yazarsanız yapay zekâ önerileri buna göre şekillenir.</p></details>
+  <table><thead><tr><th>Ad</th><th>Saat</th><th>°C</th><th></th></tr></thead><tbody>${S.program.map((p,i)=>`<tr><td><input value="${esc(p.ad)}" data-i="${i}" data-k="ad"></td><td><input type="time" value="${esc(p.saat)}" data-i="${i}" data-k="saat"></td><td><input type="number" step="0.5" value="${p.c}" data-i="${i}" data-k="c" style="width:80px"></td><td><button class="ghost sm" onclick="S.program.splice(${i},1);kaydet();ciz()" aria-label="Sil">✕</button></td></tr>`).join('')}</tbody></table>
+  <div class="row" style="margin-top:10px"><button class="ghost sm" id="pEk">＋ Dilim ekle</button>${S.program.length?'':'<button class="ghost sm" id="pOrn">Örnek programı yükle</button>'}</div></div>`:''}
+ ${P!=='duz'?`<div class="card"><h3>Ayar günlüğü <span class="pill">isteğe bağlı</span></h3><p class="small mut">Termostatı değiştirdiğinizde not alın; panel bu değişikliğin tüketime etkisini görmenize yardım eder.</p>
+  <button class="ghost block" onclick="gunlukEkle()">＋ Ayar değiştirdim</button>
+  <div class="list" style="margin-top:8px">${[...S.gunluk].sort((a,b)=>a.t<b.t?1:-1).map(g=>`<div class="it" style="cursor:pointer" onclick="gunlukEkle('${g.id}')"><div class="ico">📝</div><div class="sp"><b>${tarihTR(g.t)}</b><div class="small mut">${esc(g.not)}</div></div></div>`).join('')||'<p class="small mut">Kayıt yok.</p>'}</div></div>`:''}`;
+ if($('#kTk'))$('#kTk').onclick=()=>{S.termo=+$('#kT').value||S.termo;kaydet();toast('Kaydedildi')};
+ document.querySelectorAll('td input').forEach(inp=>inp.onchange=()=>{const p=S.program[+inp.dataset.i];p[inp.dataset.k]=inp.dataset.k==='c'?+inp.value:inp.value;kaydet()});
+ if($('#pEk'))$('#pEk').onclick=()=>{S.program.push({ad:'P'+S.program.length,saat:'12:00',c:20});kaydet();ciz()};
+ if($('#pOrn'))$('#pOrn').onclick=()=>{S.program=[{ad:'Uyanış',saat:'06:00',c:21},{ad:'Dışarıda',saat:'08:30',c:18},{ad:'Dönüş',saat:'17:00',c:21.5},{ad:'Gece',saat:'23:00',c:19}];kaydet();ciz()}}
+function profilDegis(){modal(`<h2>Kombi kullanımı</h2><div class="seg">${[['duz','🔥 Düz kombi (termostatsız)'],['termo','🌡️ Oda termostatlı'],['prog','🕒 Programlı termostat']].map(([k,t])=>`<button class="opt ${S.profil===k?'on':''}" onclick="S.profil='${k}';kaydet();kapat();ciz()"><b>${t}</b></button>`).join('')}</div>
+ <p class="small mut">Değiştirmek kayıtlarınızı silmez.</p>`)}
+function gunlukEkle(id){const r=id?S.gunluk.find(x=>x.id===id):null;
+ modal(`<h2>${r?'Notu düzenle':'Ayar değişikliği'}</h2><label for="gT">Tarih</label><input id="gT" type="date" value="${r?r.t:bugunStr()}">
+ <label for="gN">Ne değişti?</label><textarea id="gN" placeholder="örn. Termostatı 23'ten 22 °C'ye indirdim">${esc(r?r.not:'')}</textarea>
+ <div class="row" style="margin-top:16px">${r?'<button class="red sp" id="gSil">Sil</button>':''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="gKay">Kaydet</button></div>`);
+ $('#gKay').onclick=()=>{const t=$('#gT').value,n=$('#gN').value.trim();if(!t||!n)return toast('Tarih ve not gerekli');if(r)Object.assign(r,{t,not:n});else S.gunluk.push({id:uid(),t,not:n});kaydet();kapat();ciz()};
+ if(r)$('#gSil').onclick=()=>onay('Not silinsin mi?','Bu ayar notu silinecek.','Sil',()=>{S.gunluk=S.gunluk.filter(x=>x.id!==r.id);kaydet();ciz()})}
+/* ---------- Ayarlar ---------- */
+function ayar(){
+ app.innerHTML=`<div class="card"><h2>Konum ve dönem</h2>
+  <label for="aIl">İl</label><select id="aIl">${IL_NA.map(i=>`<option ${S.il===i.ad?'selected':''}>${i.ad}</option>`).join('')}</select>
+  <label for="aOg">Fatura okuma günü</label><input id="aOg" type="number" min="1" max="28" value="${S.okumaGunu}">
+  <button class="block" style="margin-top:12px" id="aKay">Kaydet</button></div>
+ <div class="card"><h2>Kademe sınırları (${esc(S.il)})</h2><p class="small mut">Kasım ve Aralık değerleri BOTAŞ'ın 2026 tablosundan; diğer aylar bu değerlerden <b>tahmin</b> edilmiştir. Faturanızda ya da BOTAŞ sitesinde farklı bir değer görürseniz düzeltin.</p>
+  <table><thead><tr><th>Ay</th><th>Sınır (m³)</th><th></th></tr></thead><tbody>${AYLAR.map((a,i)=>`<tr><td>${a}</td><td><input type="number" step="0.01" value="${S.lim[i+1]??''}" data-m="${i+1}" class="limInp"></td><td><span class="pill">${S.limK[i+1]==='resmi'?'BOTAŞ':S.limK[i+1]==='elle'?'sizin':'tahmini'}</span></td></tr>`).join('')}</tbody></table>
+  <div class="row" style="margin-top:10px"><button class="ghost sm" id="limSif">İl varsayılanına dön</button><a class="small" href="https://www.botas.gov.tr" target="_blank" rel="noopener" style="color:var(--cyan)">BOTAŞ resmi sitesi ↗</a></div></div>
+ <div class="card"><h2>Birim fiyat (vergiler dahil)</h2><p class="small mut">Fatura eklediğinizde otomatik güncellenir.</p>
+  <div class="grid2"><div><label for="aK1">Kademe-1 (₺/m³)</label><input id="aK1" type="number" step="0.01" value="${S.fiyat.k1}"></div><div><label for="aK2">Kademe-2 (₺/m³)</label><input id="aK2" type="number" step="0.01" value="${S.fiyat.k2}"></div></div>
+  <button class="block" style="margin-top:12px" id="fKy">Fiyatları kaydet</button></div>
+ <div class="card ai"><h2><span class="tag-ai">YAPAY ZEKÂ</span> Gemini anahtarı <span class="pill">isteğe bağlı</span></h2>
+  <p class="small mut">Fotoğraftan sayaç okuma, faturayı otomatik okuma ve kişisel koç önerileri için. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--cyan)">Google AI Studio</a>'dan ücretsiz alınır. Anahtar yalnızca bu cihazda saklanır ve doğrudan Google'a gönderilir. Anahtar olmadan da tahmin modeli ve cihaz içi okuma çalışır.</p>
+  <input id="aGem" type="password" value="${esc(S.gem)}" placeholder="AIza…" autocomplete="off"><button class="block" style="margin-top:10px" id="gKy">Anahtarı kaydet</button></div>
+ ${window.Android&&Android.setReminder?`<div class="card"><h2>Günlük hatırlatma</h2><label for="aH">Saat</label><input id="aH" type="time" value="${S.hatir}"><button class="block" style="margin-top:10px" id="hKy">Kaydet</button></div>`:''}
+ <div class="card"><h2>Yedekleme</h2><div class="grid2"><button class="ghost" id="yDis">⬇️ Yedeği indir</button><button class="ghost" id="yIc">⬆️ Yedekten yükle</button></div></div>
+ <div class="card"><h2>Veri silme</h2><div class="seg">
+  <button class="ghost" id="sO">Tüm okumaları sil (${S.okumalar.length})</button>
+  <button class="ghost" id="sF">Tüm faturaları sil (${S.faturalar.length})</button>
+  <button class="ghost" id="sG">Ayar günlüğünü sil (${S.gunluk.length})</button>
+  <button class="red" id="sH">Her şeyi sıfırla</button></div></div>
+ <div class="card small mut"><h3>Gizlilik</h3>Tüm verileriniz yalnızca bu cihazda tutulur; geliştiricilere hiçbir veri gönderilmez. Hava durumu için yalnızca ilinizin koordinatı Open-Meteo'ya, yapay zekâ özellikleri açıksa yalnızca seçtiğiniz fotoğraf/fatura Google Gemini'ye gönderilir. Faturadan ad, adres ve abone numarası kaydedilmez.<p>Kombi Takip · açık kaynak · <a href="https://github.com/aytugoguz/kombi-takip" target="_blank" rel="noopener" style="color:var(--cyan)">GitHub</a></p></div>`;
+ $('#aKay').onclick=async()=>{const il=$('#aIl').value;const degisti=il!==S.il;S.okumaGunu=Math.min(28,Math.max(1,+$('#aOg').value||1));
+  if(degisti){S.il=il;const L=ilLimitleri(il);S.lim=L.L;S.limK=L.K;S.lat=null;await ilKoordinat(il);S.hava=null;havaGetir(true)}kaydet();toast('Kaydedildi');ciz()};
+ document.querySelectorAll('.limInp').forEach(i=>i.onchange=()=>{S.lim[i.dataset.m]=+i.value;S.limK[i.dataset.m]='elle';kaydet();ciz()});
+ $('#limSif').onclick=()=>{const L=ilLimitleri(S.il);S.lim=L.L;S.limK=L.K;kaydet();ciz();toast('Varsayılanlar yüklendi')};
+ $('#fKy').onclick=()=>{S.fiyat={k1:+$('#aK1').value,k2:+$('#aK2').value,kaynak:'elle'};kaydet();toast('Kaydedildi')};
+ $('#gKy').onclick=()=>{S.gem=$('#aGem').value.trim();kaydet();toast(S.gem?'Anahtar kaydedildi':'Anahtar kaldırıldı')};
+ if($('#hKy'))$('#hKy').onclick=()=>{S.hatir=$('#aH').value||'21:00';kaydet();try{Android.setReminder(S.hatir)}catch(e){}toast('Hatırlatma kuruldu')};
+ $('#yDis').onclick=()=>{const t=JSON.stringify({...S,gem:''},null,1);const ad='kombi-takip-yedek-'+bugunStr()+'.json';
+  try{if(window.Android&&Android.saveFile){toast(Android.saveFile(ad,t)?'İndirilenler klasörüne kaydedildi':'Kaydedilemedi');return}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=ad;a.click()};
+ $('#yIc').onclick=()=>dosyaSec('application/json,.json',async file=>{try{const j=JSON.parse(await file.text());if(!Array.isArray(j.okumalar))throw 0;
+  onay('Yedek yüklensin mi?','Mevcut verilerin yerine yedekteki veriler gelecek.','Yükle',()=>{const g=S.gem;S=Object.assign(BOS(),j,{gem:g});kaydet();toast('Yedek yüklendi');ciz()})}catch(e){toast('Geçerli bir yedek dosyası değil')}});
+ $('#sO').onclick=()=>onay('Tüm okumalar silinsin mi?','Bu işlem geri alınamaz. İsterseniz önce yedek alın.','Sil',()=>{S.okumalar=[];kaydet();ciz();toast('Okumalar silindi')});
+ $('#sF').onclick=()=>onay('Tüm faturalar silinsin mi?','Bu işlem geri alınamaz.','Sil',()=>{S.faturalar=[];kaydet();ciz();toast('Faturalar silindi')});
+ $('#sG').onclick=()=>onay('Ayar günlüğü silinsin mi?','Tüm ayar notları silinecek.','Sil',()=>{S.gunluk=[];kaydet();ciz();toast('Günlük silindi')});
+ $('#sH').onclick=()=>onay('Her şey sıfırlansın mı?','Okumalar, faturalar, ayarlar ve anahtar dahil <b>tüm veriler</b> silinecek, kurulum baştan başlayacak. Geri alınamaz.','Sıfırla',()=>{const t=S.tema;S=BOS();S.tema=t;W={adim:0};kaydet();ekran='panel';ciz();toast('Uygulama sıfırlandı')})}
+/* ============ BAŞLAT ============ */
+yukle();temaUygula();git('panel');if(S.kurulum)havaGetir();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&location.host!=='app.kombi'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>

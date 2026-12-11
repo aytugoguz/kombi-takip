@@ -1,7 +1,7 @@
 name: APK
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -27,6 +27,8 @@ jobs:
           if ! keytool -list -keystore kombi-imza.p12 -storetype PKCS12 -storepass "$S" > out.txt 2>&1; then echo "::error::keytool: $(grep -v JAVA_TOOL out.txt | head -c 300 | tr '\n' ' ')"; exit 13; fi
           echo "IMZA_SIFRESI=$S" >> "$GITHUB_ENV"
         env: { IMZA_SIFRESI: '${{ secrets.IMZA_SIFRESI }}', IMZA_DOSYASI: '${{ secrets.IMZA_DOSYASI }}' }
+      - name: Web arayüzünü APK içine kopyala
+        run: cp web/index.html app/src/main/assets/www/index.html
       - run: gradle assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk KombiTakip.apk
       - uses: actions/upload-artifact@v4
