@@ -123,10 +123,19 @@ const ANAHTAR='kombiTakipGenel.v1';
 const BOS=()=>({v:1,kurulum:false,il:'',lat:null,lon:null,profil:'duz',termo:22,program:[],okumaGunu:1,lim:{},limK:{},
  fiyat:{k1:15.5,k2:26,kaynak:'tahmini'},gem:'',tema:'koyu',hatir:'21:00',okumalar:[],faturalar:[],gunluk:[],hava:null,ai:null});
 let S=BOS();
+/* Yedekten ya da dosyadan gelen kayıtların kimliklerini denetle (HTML/JS içine güvenle basılsın) */
+function temizle(o){const idOk=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,24}$/.test(x);
+ ['okumalar','faturalar','gunluk'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[];o[k]=o[k].filter(x=>x&&typeof x==='object');o[k].forEach(x=>{if(!idOk(x.id))x.id=uid()})});
+ if(!Array.isArray(o.program))o.program=[];if(!/^\d{1,2}:\d{2}$/.test(o.hatir||''))o.hatir='21:00';return o}
+const gizliVar=()=>!!(window.Android&&Android.saveKey&&Android.loadKey);
 function yukle(){let t=null;try{if(window.Android&&Android.load)t=Android.load()}catch(e){}
  if(!t){try{t=localStorage.getItem(ANAHTAR)}catch(e){}}
- if(t){try{S=Object.assign(BOS(),JSON.parse(t))}catch(e){}}}
-function kaydet(){const t=JSON.stringify(S);try{if(window.Android&&Android.save)Android.save(t)}catch(e){}try{localStorage.setItem(ANAHTAR,t)}catch(e){}}
+ if(t){try{S=temizle(Object.assign(BOS(),JSON.parse(t)))}catch(e){}}
+ /* Android: Gemini anahtarı ayrı, buluta yedeklenmeyen alanda durur; eski kayıttaki anahtar oraya taşınır */
+ if(gizliVar()){let k=null;try{k=Android.loadKey()}catch(e){}if(k)S.gem=k;else if(S.gem)kaydet()}}
+function kaydet(){const tam=JSON.stringify(S);
+ if(gizliVar()){const t=JSON.stringify({...S,gem:''});try{Android.saveKey(S.gem||'');Android.save(t)}catch(e){}try{localStorage.setItem(ANAHTAR,t)}catch(e){}return}
+ try{if(window.Android&&Android.save)Android.save(tam)}catch(e){}try{localStorage.setItem(ANAHTAR,tam)}catch(e){}}
 /* ============ YARDIMCILAR ============ */
 const $=s=>document.querySelector(s);const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -251,7 +260,7 @@ function sihirbaz(){const a=W.adim;const dots=`<div class="dots">${[0,1,2,3].map
  if(a===1){app.innerHTML=`<div class="card">${dots}<div class="wiz-step">Adım 1 / 3</div><h2>Hangi ildesiniz?</h2><p class="mut small">Kademe sınırları ile hava durumu ile ilinize göre belirlenir.</p>
   <button class="ghost block" id="konumBtn">📍 Konumumdan bul</button>
   <label for="ilSec">ya da listeden seçin</label><select id="ilSec"><option value="">İl seçin…</option>${IL_NA.map(i=>`<option ${W.il===i.ad?'selected':''}>${i.ad}</option>`).join('')}</select>
-  <label for="okG">Fatura okuma günü (dağıtım şirketinin sayacı okuduğu gün)</label><input id="okG" type="number" min="1" max="28" value="${W.okG||S.okumaGunu||1}" inputmode="numeric">
+  <label for="okG">Fatura okuma günü (dağıtım şirketinin sayacı okuduğu gün)</label><input id="okG" type="number" min="1" max="28" value="${esc(W.okG||S.okumaGunu||1)}" inputmode="numeric">
   <p class="small mut">Faturanızdaki "ilk okuma / son okuma" tarihindeki gün. Bilmiyorsanız 1 bırakın, sonra değiştirebilirsiniz.</p>
   <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=0;sihirbaz()">Geri</button><button class="grad sp" id="ileri1">İleri</button></div></div>`;
   $('#konumBtn').onclick=konumBul;$('#ileri1').onclick=()=>{const il=$('#ilSec').value;if(!il)return toast('Lütfen ilinizi seçin');W.il=il;W.okG=Math.min(28,Math.max(1,+$('#okG').value||1));W.adim=2;sihirbaz()};return}
@@ -260,14 +269,14 @@ function sihirbaz(){const a=W.adim;const dots=`<div class="dots">${[0,1,2,3].map
   ${opt('duz',['🔥','Düz kombi (termostat yok)'],'Kombiyi açıp kapatıyorum, ısıyı kombinin üzerindeki düğmeden ayarlıyorum. En yaygın kullanım.')}
   ${opt('termo',['🌡️','Oda termostatı var'],'Termostatta bir derece ayarlı (örn. 22 °C), saat programı yok.')}
   ${opt('prog',['🕒','Programlı termostat'],'Günün saatlerine göre farklı sıcaklık (P1–P4 gibi programlar) ayarlayabiliyorum.')}
-  </div><div id="termoAlan" class="${P==='duz'?'hidden':''}"><label for="tDer">Termostat sıcaklığı (°C)</label><input id="tDer" type="number" step="0.5" value="${W.termo||22}" inputmode="decimal"></div>
+  </div><div id="termoAlan" class="${P==='duz'?'hidden':''}"><label for="tDer">Termostat sıcaklığı (°C)</label><input id="tDer" type="number" step="0.5" value="${esc(W.termo||22)}" inputmode="decimal"></div>
   <p class="small mut">Emin değilseniz "Düz kombi" seçin; Ayarlar'dan sonra değiştirebilirsiniz.</p>
   <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=1;sihirbaz()">Geri</button><button class="grad sp" id="ileri2">İleri</button></div></div>`;
   document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{W.profil=b.dataset.p;W.termo=+($('#tDer').value)||22;sihirbaz()});
   $('#ileri2').onclick=()=>{W.profil=W.profil||'duz';W.termo=+$('#tDer').value||22;W.adim=3;sihirbaz()};return}
  if(a===3){app.innerHTML=`<div class="card">${dots}<div class="wiz-step">Adım 3 / 3</div><h2>İlk sayaç okuması</h2><p class="mut small">Sayacınızdaki siyah zeminli rakamlar (m³). Kırmızı ondalık haneleri yazmanıza gerek yok.</p>
-  <label for="ilkE">Sayaç endeksi</label><input id="ilkE" type="number" inputmode="decimal" placeholder="örn. 12345" value="${W.e||''}">
-  <label for="ilkT">Tarih</label><input id="ilkT" type="date" value="${bugunStr()}">
+  <label for="ilkE">Sayaç endeksi</label><input id="ilkE" type="number" inputmode="decimal" placeholder="örn. 12345" value="${esc(W.e||'')}">
+  <label for="ilkT">Tarih</label><input id="ilkT" type="date" value="${esc(bugunStr())}">
   <p class="small mut">Fotoğrafla okumayı kurulumdan sonra "Okumalar" bölümünde kullanabilirsiniz.</p>
   <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="W.adim=2;sihirbaz()">Geri</button><button class="grad sp" id="bitir">Kurulumu bitir</button></div>
   <button class="ghost block" style="margin-top:10px" id="atla">Şimdilik atla</button></div>`;
@@ -344,8 +353,8 @@ function okuma(){const o=okumalarSirali().reverse();
    <div style="text-align:right">${dlt!=null?`<b class="num">+${f(dlt,1)}</b><div class="small mut">${g} gün · ${f(g?dlt/g:0,1)}/gün</div>`:'<span class="small mut">ilk kayıt</span>'}</div></div>`}).join(''):'<p class="mut">Henüz okuma yok.</p>'}</div>`}
 function okumaEkle(id,on){const r=id?S.okumalar.find(x=>x.id===id):null;const v=on||r||{};
  modal(`<h2>${r?'Okumayı düzenle':'Yeni okuma'}</h2>
- <label for="mE">Sayaç endeksi (m³)</label><input id="mE" type="number" inputmode="decimal" step="0.001" value="${v.e??''}" placeholder="örn. 12345">
- <label for="mT">Tarih</label><input id="mT" type="date" value="${v.t||bugunStr()}">
+ <label for="mE">Sayaç endeksi (m³)</label><input id="mE" type="number" inputmode="decimal" step="0.001" value="${esc(v.e??'')}" placeholder="örn. 12345">
+ <label for="mT">Tarih</label><input id="mT" type="date" value="${esc(v.t||bugunStr())}">
  <label for="mN">Not (isteğe bağlı)</label><input id="mN" value="${esc(v.not||'')}" placeholder="örn. misafir vardı">
  ${on&&on.kaynak?`<p class="small mut">Okuyan: ${esc(on.kaynak)}${on.guven!=null?' · güven %'+f(on.guven*100,0):''}. Lütfen sayaçla karşılaştırıp onaylayın.</p>`:''}
  <div class="row" style="margin-top:16px">${r?`<button class="red sp" id="mSil">Sil</button>`:''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="mKay">Kaydet</button></div>`);
@@ -384,8 +393,8 @@ function fatura(){const F=[...S.faturalar].sort((a,b)=>a.bit<b.bit?1:-1);
    faturaEkle(null,{bas:j.ilk_okuma,bit:j.son_okuma,m3:j.tuketim_m3,tutar:j.toplam_tutar,kademe:j.kademe,ai:true})}catch(e){toast('Okunamadı, elle girin');faturaEkle()}})}
 function faturaEkle(id,on){const r=id?S.faturalar.find(x=>x.id===id):null;const v=on||r||{};
  modal(`<h2>${r?'Faturayı düzenle':'Fatura bilgileri'}</h2>${on&&on.ai?'<p class="small mut">Yapay zekâ okudu; lütfen faturayla karşılaştırıp onaylayın.</p>':''}
- <div class="grid2"><div><label for="fB">İlk okuma</label><input id="fB" type="date" value="${v.bas||''}"></div><div><label for="fS">Son okuma</label><input id="fS" type="date" value="${v.bit||''}"></div></div>
- <div class="grid2"><div><label for="fM">Tüketim (m³)</label><input id="fM" type="number" step="0.01" inputmode="decimal" value="${v.m3??''}"></div><div><label for="fT">Toplam tutar (₺)</label><input id="fT" type="number" step="0.01" inputmode="decimal" value="${v.tutar??''}"></div></div>
+ <div class="grid2"><div><label for="fB">İlk okuma</label><input id="fB" type="date" value="${esc(v.bas||'')}"></div><div><label for="fS">Son okuma</label><input id="fS" type="date" value="${esc(v.bit||'')}"></div></div>
+ <div class="grid2"><div><label for="fM">Tüketim (m³)</label><input id="fM" type="number" step="0.01" inputmode="decimal" value="${esc(v.m3??'')}"></div><div><label for="fT">Toplam tutar (₺)</label><input id="fT" type="number" step="0.01" inputmode="decimal" value="${esc(v.tutar??'')}"></div></div>
  <label for="fK">Bu faturanın kademesi</label><select id="fK"><option value="1" ${v.kademe=='1'?'selected':''}>Kademe-1</option><option value="2" ${v.kademe=='2'?'selected':''}>Kademe-2</option><option value="0" ${!v.kademe||v.kademe==='bilinmiyor'||v.kademe=='0'?'selected':''}>Bilmiyorum</option></select>
  <label for="fN">Not</label><input id="fN" value="${esc(v.not||'')}">
  <div class="row" style="margin-top:16px">${r?'<button class="red sp" id="fSil">Sil</button>':''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="fKay">Kaydet</button></div>`);
@@ -399,7 +408,7 @@ function faturaEkle(id,on){const r=id?S.faturalar.find(x=>x.id===id):null;const 
 /* ---------- Kombi ---------- */
 function kombi(){const P=S.profil;const ad={duz:'Düz kombi (termostatsız)',termo:'Oda termostatlı',prog:'Programlı termostat'}[P];
  app.innerHTML=`<div class="card"><h2>Kombim</h2><div class="row"><span class="pill">${ad}</span><div class="sp"></div><button class="ghost sm" onclick="profilDegis()">Değiştir</button></div>
- ${P!=='duz'?`<label for="kT">Termostat sıcaklığı (°C)</label><div class="row"><input id="kT" type="number" step="0.5" value="${S.termo}" style="flex:1"><button class="sm" id="kTk">Kaydet</button></div>`:''}</div>
+ ${P!=='duz'?`<label for="kT">Termostat sıcaklığı (°C)</label><div class="row"><input id="kT" type="number" step="0.5" value="${esc(S.termo)}" style="flex:1"><button class="sm" id="kTk">Kaydet</button></div>`:''}</div>
  ${P==='duz'?`<div class="card"><h3>Düz kombide tasarruf</h3><div class="list">
   <div class="it"><div class="ico">🌡️</div><div><b>Kalorifer suyu sıcaklığı:</b> Kombinin radyatör düğmesini orta seviyeye (yaklaşık 55–60 °C) alın. Çok soğuk günlerde biraz artırın.</div></div>
   <div class="it"><div class="ico">🚿</div><div><b>Sıcak su:</b> Kullanım suyunu 45–50 °C'de tutun; daha sıcağı soğuk suyla karıştırıp boşa harcanır.</div></div>
@@ -409,7 +418,7 @@ function kombi(){const P=S.profil;const ad={duz:'Düz kombi (termostatsız)',ter
  ${P==='prog'?`<div class="card"><h3>Termostat programı <span class="pill">isteğe bağlı</span></h3>
   <details class="info" style="margin-bottom:12px"><summary>P0, P1… programları ne işe yarar?</summary><p>Programlı termostatlar günü dilimlere ayırır ve her dilime ayrı sıcaklık verir. Markaya göre adı değişir (P0–P4, Konfor/Ekonomi, Sabah/Akşam gibi). Örnek bir gün:</p>
   <p>• <b>06:00</b> uyanış 21 °C · <b>08:30</b> evden çıkış 18 °C · <b>17:00</b> dönüş 21,5 °C · <b>23:00</b> gece 19 °C</p><p>Kural basit: evde ve uyanıkken konfor, uyurken ve dışarıdayken 2–3 °C düşük. Kendi programınızı buraya yazarsanız yapay zekâ önerileri buna göre şekillenir.</p></details>
-  <table><thead><tr><th>Ad</th><th>Saat</th><th>°C</th><th></th></tr></thead><tbody>${S.program.map((p,i)=>`<tr><td><input value="${esc(p.ad)}" data-i="${i}" data-k="ad"></td><td><input type="time" value="${esc(p.saat)}" data-i="${i}" data-k="saat"></td><td><input type="number" step="0.5" value="${p.c}" data-i="${i}" data-k="c" style="width:80px"></td><td><button class="ghost sm" onclick="S.program.splice(${i},1);kaydet();ciz()" aria-label="Sil">✕</button></td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>Ad</th><th>Saat</th><th>°C</th><th></th></tr></thead><tbody>${S.program.map((p,i)=>`<tr><td><input value="${esc(p.ad)}" data-i="${i}" data-k="ad"></td><td><input type="time" value="${esc(p.saat)}" data-i="${i}" data-k="saat"></td><td><input type="number" step="0.5" value="${esc(p.c)}" data-i="${i}" data-k="c" style="width:80px"></td><td><button class="ghost sm" onclick="S.program.splice(${i},1);kaydet();ciz()" aria-label="Sil">✕</button></td></tr>`).join('')}</tbody></table>
   <div class="row" style="margin-top:10px"><button class="ghost sm" id="pEk">＋ Dilim ekle</button>${S.program.length?'':'<button class="ghost sm" id="pOrn">Örnek programı yükle</button>'}</div></div>`:''}
  ${P!=='duz'?`<div class="card"><h3>Ayar günlüğü <span class="pill">isteğe bağlı</span></h3><p class="small mut">Termostatı değiştirdiğinizde not alın; panel bu değişikliğin tüketime etkisini görmenize yardım eder.</p>
   <button class="ghost block" onclick="gunlukEkle()">＋ Ayar değiştirdim</button>
@@ -421,7 +430,7 @@ function kombi(){const P=S.profil;const ad={duz:'Düz kombi (termostatsız)',ter
 function profilDegis(){modal(`<h2>Kombi kullanımı</h2><div class="seg">${[['duz','🔥 Düz kombi (termostatsız)'],['termo','🌡️ Oda termostatlı'],['prog','🕒 Programlı termostat']].map(([k,t])=>`<button class="opt ${S.profil===k?'on':''}" onclick="S.profil='${k}';kaydet();kapat();ciz()"><b>${t}</b></button>`).join('')}</div>
  <p class="small mut">Değiştirmek kayıtlarınızı silmez.</p>`)}
 function gunlukEkle(id){const r=id?S.gunluk.find(x=>x.id===id):null;
- modal(`<h2>${r?'Notu düzenle':'Ayar değişikliği'}</h2><label for="gT">Tarih</label><input id="gT" type="date" value="${r?r.t:bugunStr()}">
+ modal(`<h2>${r?'Notu düzenle':'Ayar değişikliği'}</h2><label for="gT">Tarih</label><input id="gT" type="date" value="${esc(r?r.t:bugunStr())}">
  <label for="gN">Ne değişti?</label><textarea id="gN" placeholder="örn. Termostatı 23'ten 22 °C'ye indirdim">${esc(r?r.not:'')}</textarea>
  <div class="row" style="margin-top:16px">${r?'<button class="red sp" id="gSil">Sil</button>':''}<button class="ghost sp" onclick="kapat()">Vazgeç</button><button class="grad sp" id="gKay">Kaydet</button></div>`);
  $('#gKay').onclick=()=>{const t=$('#gT').value,n=$('#gN').value.trim();if(!t||!n)return toast('Tarih ve not gerekli');if(r)Object.assign(r,{t,not:n});else S.gunluk.push({id:uid(),t,not:n});kaydet();kapat();ciz()};
@@ -430,18 +439,18 @@ function gunlukEkle(id){const r=id?S.gunluk.find(x=>x.id===id):null;
 function ayar(){
  app.innerHTML=`<div class="card"><h2>Konum ve dönem</h2>
   <label for="aIl">İl</label><select id="aIl">${IL_NA.map(i=>`<option ${S.il===i.ad?'selected':''}>${i.ad}</option>`).join('')}</select>
-  <label for="aOg">Fatura okuma günü</label><input id="aOg" type="number" min="1" max="28" value="${S.okumaGunu}">
+  <label for="aOg">Fatura okuma günü</label><input id="aOg" type="number" min="1" max="28" value="${esc(S.okumaGunu)}">
   <button class="block" style="margin-top:12px" id="aKay">Kaydet</button></div>
  <div class="card"><h2>Kademe sınırları (${esc(S.il)})</h2><p class="small mut">Kasım ve Aralık değerleri BOTAŞ'ın 2026 tablosundan; diğer aylar bu değerlerden <b>tahmin</b> edilmiştir. Faturanızda ya da BOTAŞ sitesinde farklı bir değer görürseniz düzeltin.</p>
-  <table><thead><tr><th>Ay</th><th>Sınır (m³)</th><th></th></tr></thead><tbody>${AYLAR.map((a,i)=>`<tr><td>${a}</td><td><input type="number" step="0.01" value="${S.lim[i+1]??''}" data-m="${i+1}" class="limInp"></td><td><span class="pill">${S.limK[i+1]==='resmi'?'BOTAŞ':S.limK[i+1]==='elle'?'sizin':'tahmini'}</span></td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>Ay</th><th>Sınır (m³)</th><th></th></tr></thead><tbody>${AYLAR.map((a,i)=>`<tr><td>${a}</td><td><input type="number" step="0.01" value="${esc(S.lim[i+1]??'')}" data-m="${i+1}" class="limInp"></td><td><span class="pill">${S.limK[i+1]==='resmi'?'BOTAŞ':S.limK[i+1]==='elle'?'sizin':'tahmini'}</span></td></tr>`).join('')}</tbody></table>
   <div class="row" style="margin-top:10px"><button class="ghost sm" id="limSif">İl varsayılanına dön</button><a class="small" href="https://www.botas.gov.tr" target="_blank" rel="noopener" style="color:var(--cyan)">BOTAŞ resmi sitesi ↗</a></div></div>
  <div class="card"><h2>Birim fiyat (vergiler dahil)</h2><p class="small mut">Fatura eklediğinizde otomatik güncellenir.</p>
-  <div class="grid2"><div><label for="aK1">Kademe-1 (₺/m³)</label><input id="aK1" type="number" step="0.01" value="${S.fiyat.k1}"></div><div><label for="aK2">Kademe-2 (₺/m³)</label><input id="aK2" type="number" step="0.01" value="${S.fiyat.k2}"></div></div>
+  <div class="grid2"><div><label for="aK1">Kademe-1 (₺/m³)</label><input id="aK1" type="number" step="0.01" value="${esc(S.fiyat.k1)}"></div><div><label for="aK2">Kademe-2 (₺/m³)</label><input id="aK2" type="number" step="0.01" value="${esc(S.fiyat.k2)}"></div></div>
   <button class="block" style="margin-top:12px" id="fKy">Fiyatları kaydet</button></div>
  <div class="card ai"><h2><span class="tag-ai">YAPAY ZEKÂ</span> Gemini anahtarı <span class="pill">isteğe bağlı</span></h2>
   <p class="small mut">Fotoğraftan sayaç okuma, faturayı otomatik okuma ve kişisel koç önerileri için. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--cyan)">Google AI Studio</a>'dan ücretsiz alınır. Anahtar yalnızca bu cihazda saklanır ve doğrudan Google'a gönderilir. Anahtar olmadan da tahmin modeli ve cihaz içi okuma çalışır.</p>
   <input id="aGem" type="password" value="${esc(S.gem)}" placeholder="AIza…" autocomplete="off"><button class="block" style="margin-top:10px" id="gKy">Anahtarı kaydet</button></div>
- ${window.Android&&Android.setReminder?`<div class="card"><h2>Günlük hatırlatma</h2><label for="aH">Saat</label><input id="aH" type="time" value="${S.hatir}"><button class="block" style="margin-top:10px" id="hKy">Kaydet</button></div>`:''}
+ ${window.Android&&Android.setReminder?`<div class="card"><h2>Günlük hatırlatma</h2><label for="aH">Saat</label><input id="aH" type="time" value="${esc(S.hatir)}"><button class="block" style="margin-top:10px" id="hKy">Kaydet</button></div>`:''}
  <div class="card"><h2>Yedekleme</h2><div class="grid2"><button class="ghost" id="yDis">⬇️ Yedeği indir</button><button class="ghost" id="yIc">⬆️ Yedekten yükle</button></div></div>
  <div class="card"><h2>Veri silme</h2><div class="seg">
   <button class="ghost" id="sO">Tüm okumaları sil (${S.okumalar.length})</button>
@@ -460,13 +469,15 @@ function ayar(){
   try{if(window.Android&&Android.saveFile){toast(Android.saveFile(ad,t)?'İndirilenler klasörüne kaydedildi':'Kaydedilemedi');return}}catch(e){}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=ad;a.click()};
  $('#yIc').onclick=()=>dosyaSec('application/json,.json',async file=>{try{const j=JSON.parse(await file.text());if(!Array.isArray(j.okumalar))throw 0;
-  onay('Yedek yüklensin mi?','Mevcut verilerin yerine yedekteki veriler gelecek.','Yükle',()=>{const g=S.gem;S=Object.assign(BOS(),j,{gem:g});kaydet();toast('Yedek yüklendi');ciz()})}catch(e){toast('Geçerli bir yedek dosyası değil')}});
+  onay('Yedek yüklensin mi?','Mevcut verilerin yerine yedekteki veriler gelecek.','Yükle',()=>{const g=S.gem;S=temizle(Object.assign(BOS(),j,{gem:g}));kaydet();toast('Yedek yüklendi');ciz()})}catch(e){toast('Geçerli bir yedek dosyası değil')}});
  $('#sO').onclick=()=>onay('Tüm okumalar silinsin mi?','Bu işlem geri alınamaz. İsterseniz önce yedek alın.','Sil',()=>{S.okumalar=[];kaydet();ciz();toast('Okumalar silindi')});
  $('#sF').onclick=()=>onay('Tüm faturalar silinsin mi?','Bu işlem geri alınamaz.','Sil',()=>{S.faturalar=[];kaydet();ciz();toast('Faturalar silindi')});
  $('#sG').onclick=()=>onay('Ayar günlüğü silinsin mi?','Tüm ayar notları silinecek.','Sil',()=>{S.gunluk=[];kaydet();ciz();toast('Günlük silindi')});
  $('#sH').onclick=()=>onay('Her şey sıfırlansın mı?','Okumalar, faturalar, ayarlar ve anahtar dahil <b>tüm veriler</b> silinecek, kurulum baştan başlayacak. Geri alınamaz.','Sıfırla',()=>{const t=S.tema;S=BOS();S.tema=t;W={adim:0};kaydet();ekran='panel';ciz();toast('Uygulama sıfırlandı')})}
 /* ============ BAŞLAT ============ */
 yukle();temaUygula();git('panel');if(S.kurulum)havaGetir();
+/* Android: ekranda görünen hatırlatma saati ile telefonun kurduğu alarm aynı olsun */
+try{if(window.Android&&Android.setReminder)Android.setReminder(S.hatir||'21:00')}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.host!=='app.kombi'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>

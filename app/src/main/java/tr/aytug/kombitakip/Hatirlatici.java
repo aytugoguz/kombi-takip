@@ -3,7 +3,7 @@ import android.app.*;import android.content.*;import android.graphics.*;import a
 public class Hatirlatici extends BroadcastReceiver {
  public void onReceive(Context c,Intent i){if(!"android.intent.action.BOOT_COMPLETED".equals(i.getAction()))bildir(c);kur(c);}
  static void kanal(Context c){if(Build.VERSION.SDK_INT>=26)((NotificationManager)c.getSystemService("notification")).createNotificationChannel(new NotificationChannel("hatir","Sayaç hatırlatması",4));}
- static void kur(Context c){try{String t=c.getSharedPreferences("kombi",0).getString("hatir","22:00");String[] hm=t.split(":");
+ static void kur(Context c){try{String t=c.getSharedPreferences("kombi",0).getString("hatir","21:00");String[] hm=t.split(":");
   Calendar k=Calendar.getInstance();k.set(Calendar.HOUR_OF_DAY,Integer.parseInt(hm[0]));k.set(Calendar.MINUTE,Integer.parseInt(hm[1]));k.set(Calendar.SECOND,0);k.set(Calendar.MILLISECOND,0);
   if(k.getTimeInMillis()<=System.currentTimeMillis()+1000)k.add(Calendar.DAY_OF_MONTH,1);
   PendingIntent pi=PendingIntent.getBroadcast(c,1,new Intent(c,Hatirlatici.class),0x04000000|0x08000000);

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 ve sonrası: Gemini anahtarı ne buluta ne yeni telefona aktarılır, diğer veriler yedeklenir -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="sharedpref" path="kombi_gizli.xml"/>
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="sharedpref" path="kombi_gizli.xml"/>
+  </device-transfer>
+</data-extraction-rules>
